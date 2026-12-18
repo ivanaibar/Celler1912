@@ -92,12 +92,13 @@ test("en escritorio se puede mirar mientras se camina por la puerta", async ({ p
 
   await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(x, y + 36);
+  // Aim at the wall beside the doorway before correcting the turn while walking.
+  await page.mouse.move(x + 124, y + 30);
   await expect.poll(async () => changedRatio(street, await canvas.screenshot({ scale: "css" })))
     .toBeGreaterThan(0.06);
 
   await page.keyboard.down("KeyW");
-  await page.mouse.move(x + 15, y + 16, { steps: 4 });
+  await page.mouse.move(x + 8, y + 16, { steps: 4 });
   await expect(area).toHaveText("Interior", { timeout: 10_000 });
   await page.keyboard.up("KeyW");
   await page.mouse.up();
@@ -134,21 +135,26 @@ test.describe("controles táctiles", () => {
     if (!stick) throw new Error("No se pudo localizar el joystick");
     const client = await page.context().newCDPSession(page);
     const movement = { id: 1, x: stick.x + stick.width / 2, y: stick.y + stick.height / 2 };
-    const look = { id: 2, x: bounds.x + bounds.width * 0.72, y: bounds.y + bounds.height * 0.48 };
+    const look = { id: 2, x: bounds.x + bounds.width * 0.52, y: bounds.y + bounds.height * 0.48 };
 
     await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [movement] });
     await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [movement, look] });
     const street = await canvas.screenshot({ scale: "css" });
     await client.send("Input.dispatchTouchEvent", {
       type: "touchMove",
-      touchPoints: [movement, { ...look, y: look.y + 32 }],
+      touchPoints: [movement, { ...look, x: look.x + 124, y: look.y + 30 }],
     });
     await expect.poll(async () => changedRatio(street, await canvas.screenshot({ scale: "css" })))
       .toBeGreaterThan(0.06);
 
+    const walking = { ...movement, y: movement.y - 42 };
     await client.send("Input.dispatchTouchEvent", {
       type: "touchMove",
-      touchPoints: [{ ...movement, y: movement.y - 42 }, { ...look, x: look.x - 12, y: look.y + 16 }],
+      touchPoints: [walking, { ...look, x: look.x + 124, y: look.y + 30 }],
+    });
+    await client.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [walking, { ...look, x: look.x + 8, y: look.y + 16 }],
     });
     await expect(area).toHaveText("Interior", { timeout: 10_000 });
     await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
