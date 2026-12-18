@@ -28,7 +28,9 @@ export function createScene(engine: Engine) {
 
   const geometry = createGeometry(scene);
   buildStreet(scene, geometry);
-  buildInterior(scene, geometry);
+  const interiorMeshes = buildInterior(scene, geometry);
+  ambient.excludedMeshes = interiorMeshes;
+  sun.excludedMeshes = interiorMeshes;
   for (const mesh of scene.meshes) mesh.freezeWorldMatrix();
 
   return { scene, camera };
