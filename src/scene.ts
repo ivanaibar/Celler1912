@@ -1,5 +1,3 @@
-import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
-import "@babylonjs/core/Collisions/collisionCoordinator";
 import type { Engine } from "@babylonjs/core/Engines/engine";
 import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight";
 import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
@@ -12,6 +10,7 @@ import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
 import { CreatePlane } from "@babylonjs/core/Meshes/Builders/planeBuilder";
 import { Scene } from "@babylonjs/core/scene";
+import { createWalkCamera, setWalkCollider } from "./walk-camera";
 
 export const doorwayDepth = 0.18;
 export const interiorHalfWidth = 4.16;
@@ -28,14 +27,7 @@ export function createScene(engine: Engine) {
   scene.clearColor = new Color4(sky.r, sky.g, sky.b, 1);
   scene.collisionsEnabled = true;
 
-  const camera = new FreeCamera("visitante", new Vector3(0, 1.65, -5.8), scene);
-  camera.rotation.x = 0.045;
-  camera.fov = 0.95;
-  camera.minZ = 0.06;
-  camera.maxZ = 65;
-  camera.inertia = 0;
-  camera.checkCollisions = true;
-  camera.ellipsoid.set(0.3, 0.81, 0.3);
+  const camera = createWalkCamera(scene);
   scene.activeCamera = camera;
 
   const ambient = new HemisphericLight("cielo", Vector3.Up(), scene);
@@ -135,8 +127,11 @@ export function createScene(engine: Engine) {
   }
   box("pared del fondo", [9, 3.55, 0.35], [0, 1.775, 11.23], cream, true);
 
-  box("frente de la barra", [1.03, 1.02, 5.8], [-2.95, 0.51, 6.05], green, true);
-  box("sobre de la barra", [1.22, 0.12, 6.03], [-2.95, 1.08, 6.05], oak, true);
+  box("frente de la barra", [1.03, 1.02, 5.8], [-2.95, 0.51, 6.05], green);
+  box("sobre de la barra", [1.22, 0.12, 6.03], [-2.95, 1.08, 6.05], oak);
+  const barCollider = CreateBox("colisión de la barra", { width: 1.22, height: 1, depth: 6.03 }, scene);
+  barCollider.position.set(-2.95, 0, 6.05);
+  setWalkCollider(barCollider);
   for (const y of [1.52, 2.04, 2.56]) {
     box("estante", [0.35, 0.08, 5.6], [-3.95, y, 6.05], oak);
     for (let z = 3.58; z < 8.7; z += 0.41) {
@@ -153,7 +148,9 @@ export function createScene(engine: Engine) {
     }, scene);
     barrel.position.set(2.65, 0.45, z);
     barrel.material = oak;
-    barrel.checkCollisions = true;
+    const barrelCollider = CreateCylinder("colisión del barril", { diameter: 0.75, height: 1, tessellation: 24 }, scene);
+    barrelCollider.position.copyFrom(barrel.position);
+    setWalkCollider(barrelCollider);
 
     for (const y of [0.18, 0.71]) {
       const band = CreateCylinder("aro de barril", { height: 0.055, diameter: 0.75, tessellation: 24 }, scene);
@@ -163,7 +160,7 @@ export function createScene(engine: Engine) {
     const stool = CreateCylinder("taburete", { height: 0.46, diameter: 0.38, tessellation: 16 }, scene);
     stool.position.set(3.55, 0.23, z + 0.43);
     stool.material = green;
-    stool.checkCollisions = true;
+    setWalkCollider(stool.clone("colisión del taburete", null, true));
   }
 
   for (const z of [3.5, 7.8]) {
