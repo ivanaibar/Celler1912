@@ -14,11 +14,13 @@ function start() {
     const resize = new ResizeObserver(() => engine?.resize());
     resize.observe(canvas);
 
-    scene.onAfterRenderObservable.addOnce(() => {
-      status.hidden = true;
+    const renderEngine = engine;
+    scene.executeWhenReady(() => {
+      scene.onAfterRenderObservable.addOnce(() => {
+        status.hidden = true;
+      });
+      renderEngine.runRenderLoop(() => scene.render());
     });
-
-    engine.runRenderLoop(() => scene.render());
 
     import.meta.hot?.dispose(() => {
       resize.disconnect();
