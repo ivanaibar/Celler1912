@@ -2,7 +2,7 @@ import type { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
 
 const movementKeys = new Set([
   "KeyW", "KeyA", "KeyS", "KeyD",
-  "ArrowLeft", "ArrowDown", "ArrowRight",
+  "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight",
 ]);
 const walkSpeed = 3.2;
 const stickRadius = 34;
