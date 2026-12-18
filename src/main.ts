@@ -1,30 +1,45 @@
 import { Engine } from "@babylonjs/core/Engines/engine";
-import { createScene } from "./scene";
+import { createControls } from "./controls";
+import { createScene, isInside } from "./scene";
 import "./style.css";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
 const status = document.querySelector<HTMLParagraphElement>("#scene-status")!;
+const area = document.querySelector<HTMLOutputElement>("#area")!;
+const game = document.querySelector<HTMLElement>(".game")!;
+const joystick = document.querySelector<HTMLElement>("#joystick")!;
+const thumb = document.querySelector<HTMLElement>("#joystick-thumb")!;
+const captureButton = document.querySelector<HTMLButtonElement>("#capture-mouse")!;
 
 function start() {
   let engine: Engine | undefined;
 
   try {
     engine = new Engine(canvas, true, undefined, true);
-    const scene = createScene(engine);
-    const resize = new ResizeObserver(() => engine?.resize());
+    const renderEngine = engine;
+    const { scene, camera } = createScene(renderEngine);
+    const controls = createControls(canvas, camera, joystick, thumb, captureButton);
+    const resize = new ResizeObserver(() => renderEngine.resize());
     resize.observe(canvas);
 
-    const renderEngine = engine;
     scene.executeWhenReady(() => {
       scene.onAfterRenderObservable.addOnce(() => {
         status.hidden = true;
+        game.classList.add("ready");
       });
-      renderEngine.runRenderLoop(() => scene.render());
+
+      renderEngine.runRenderLoop(() => {
+        controls.update(renderEngine.getDeltaTime());
+        scene.render();
+        const location = isInside(camera.position) ? "Interior" : "Calle";
+        if (area.value !== location) area.value = location;
+      });
     });
 
     import.meta.hot?.dispose(() => {
+      controls.dispose();
       resize.disconnect();
-      engine?.dispose();
+      renderEngine.dispose();
     });
   } catch (error) {
     engine?.dispose();

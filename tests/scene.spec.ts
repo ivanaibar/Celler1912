@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { PNG } from "pngjs";
 
 function foregroundRatio(screenshot: Buffer): number {
@@ -30,6 +30,32 @@ function foregroundRatio(screenshot: Buffer): number {
   return foregroundPixels / ((width - 2 * marginX) * (height - 2 * marginY));
 }
 
+function changedRatio(before: Buffer, after: Buffer): number {
+  const first = PNG.sync.read(before).data;
+  const second = PNG.sync.read(after).data;
+  let changed = 0;
+  for (let offset = 0; offset < first.length; offset += 4) {
+    const difference =
+      Math.abs(first[offset] - second[offset]) +
+      Math.abs(first[offset + 1] - second[offset + 1]) +
+      Math.abs(first[offset + 2] - second[offset + 2]);
+    if (difference > 42) changed++;
+  }
+  return changed / (first.length / 4);
+}
+
+async function openVisit(page: Page) {
+  const response = await page.goto("/");
+  expect(response?.status()).toBe(200);
+  const canvas = page.locator("canvas#scene");
+  await expect(canvas).toBeVisible();
+  await expect(page.locator("#scene-status")).toBeHidden({ timeout: 20_000 });
+  await expect(page.getByRole("status", { name: "Zona actual" })).toHaveText("Calle");
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error("No se pudo localizar el área de visita");
+  return { canvas, bounds, area: page.locator("#area") };
+}
+
 test("la escena 3D se renderiza sin errores", async ({ page }) => {
   const errors: string[] = [];
 
@@ -48,11 +74,7 @@ test("la escena 3D se renderiza sin errores", async ({ page }) => {
     }
   });
 
-  const response = await page.goto("/");
-  expect(response?.status()).toBe(200);
-  const canvas = page.locator("canvas#scene");
-  await expect(canvas).toBeVisible();
-  await expect(page.locator("#scene-status")).toBeHidden({ timeout: 20_000 });
+  const { canvas } = await openVisit(page);
 
   // A uniform canvas can still be marked ready after clearing the framebuffer.
   await expect.poll(
@@ -60,4 +82,76 @@ test("la escena 3D se renderiza sin errores", async ({ page }) => {
     { message: "La escena debe mostrar geometría sobre el fondo", timeout: 10_000 },
   ).toBeGreaterThan(0.01);
   expect(errors, "Errores del navegador durante la carga de la escena").toEqual([]);
+});
+
+test("en escritorio se puede mirar mientras se camina por la puerta", async ({ page }) => {
+  const { canvas, bounds, area } = await openVisit(page);
+  const x = bounds.x + bounds.width / 2;
+  const y = bounds.y + bounds.height / 2;
+  const street = await canvas.screenshot({ scale: "css" });
+
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 36);
+  await expect.poll(async () => changedRatio(street, await canvas.screenshot({ scale: "css" })))
+    .toBeGreaterThan(0.06);
+
+  await page.keyboard.down("KeyW");
+  await page.mouse.move(x + 15, y + 16, { steps: 4 });
+  await expect(area).toHaveText("Interior", { timeout: 10_000 });
+  await page.keyboard.up("KeyW");
+  await page.mouse.up();
+
+  await page.keyboard.down("KeyS");
+  await expect(area).toHaveText("Calle", { timeout: 5_000 });
+  await page.keyboard.up("KeyS");
+});
+
+test("la fachada impide entrar a través de un muro", async ({ page }) => {
+  const { canvas, area } = await openVisit(page);
+  await canvas.focus();
+  await page.keyboard.down("KeyD");
+  await page.waitForTimeout(730);
+  await page.keyboard.up("KeyD");
+  await page.keyboard.down("KeyW");
+  // Hold long enough to reach the wall and compare two frames under continued input.
+  await page.waitForTimeout(3_200);
+  const atWall = await canvas.screenshot({ scale: "css" });
+  await page.waitForTimeout(450);
+  expect(changedRatio(atWall, await canvas.screenshot({ scale: "css" }))).toBeLessThan(0.005);
+  await expect(area).toHaveText("Calle");
+  await page.keyboard.up("KeyW");
+});
+
+test.describe("controles táctiles", () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  test("dos dedos controlan el movimiento y la cámara de forma independiente", async ({ page }) => {
+    const { canvas, bounds, area } = await openVisit(page);
+    const joystick = page.locator("#joystick");
+    await expect(joystick).toBeVisible();
+    const stick = await joystick.boundingBox();
+    if (!stick) throw new Error("No se pudo localizar el joystick");
+    const client = await page.context().newCDPSession(page);
+    const movement = { id: 1, x: stick.x + stick.width / 2, y: stick.y + stick.height / 2 };
+    const look = { id: 2, x: bounds.x + bounds.width * 0.72, y: bounds.y + bounds.height * 0.48 };
+
+    await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [movement] });
+    await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [movement, look] });
+    const street = await canvas.screenshot({ scale: "css" });
+    await client.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [movement, { ...look, y: look.y + 32 }],
+    });
+    await expect.poll(async () => changedRatio(street, await canvas.screenshot({ scale: "css" })))
+      .toBeGreaterThan(0.06);
+
+    await client.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ ...movement, y: movement.y - 42 }, { ...look, x: look.x - 12, y: look.y + 16 }],
+    });
+    await expect(area).toHaveText("Interior", { timeout: 10_000 });
+    await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await expect(page.locator("#joystick-thumb")).toHaveCSS("transform", "none");
+  });
 });
