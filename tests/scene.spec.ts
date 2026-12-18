@@ -85,26 +85,37 @@ test("la escena 3D se renderiza sin errores", async ({ page }) => {
 });
 
 test("en escritorio se puede mirar mientras se camina por la puerta", async ({ page }) => {
+  const start = Date.UTC(2026, 0, 1);
+  await page.setViewportSize({ width: 640, height: 400 });
+  await page.clock.install({ time: start });
   const { canvas, bounds, area } = await openVisit(page);
+  await canvas.focus();
+  await page.clock.pauseAt(start + 60_000);
   const x = bounds.x + bounds.width / 2;
   const y = bounds.y + bounds.height / 2;
-  const street = await canvas.screenshot({ scale: "css" });
+  const street = await page.screenshot({ clip: bounds, scale: "css" });
 
   await page.mouse.move(x, y);
   await page.mouse.down();
   // Aim at the wall beside the doorway before correcting the turn while walking.
   await page.mouse.move(x + 124, y + 30);
-  await expect.poll(async () => changedRatio(street, await canvas.screenshot({ scale: "css" })))
-    .toBeGreaterThan(0.06);
+  await page.clock.runFor(34);
+  expect(changedRatio(street, await page.screenshot({ clip: bounds, scale: "css" }))).toBeGreaterThan(0.06);
 
   await page.keyboard.down("KeyW");
-  await page.mouse.move(x + 8, y + 16, { steps: 4 });
-  await expect(area).toHaveText("Interior", { timeout: 10_000 });
+  // Advance the same walking frames during the turn on each runner.
+  for (let step = 1; step <= 4; step++) {
+    await page.mouse.move(x + 124 - 29 * step, y + 30 - 3.5 * step);
+    await page.clock.runFor(32);
+  }
+  await page.clock.runFor(2120);
+  await expect(area).toHaveText("Interior");
   await page.keyboard.up("KeyW");
   await page.mouse.up();
 
   await page.keyboard.down("KeyS");
-  await expect(area).toHaveText("Calle", { timeout: 5_000 });
+  await page.clock.runFor(550);
+  await expect(area).toHaveText("Calle");
   await page.keyboard.up("KeyS");
 });
 
