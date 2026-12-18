@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PNG } from "pngjs";
 
+const visitStart = Date.UTC(2026, 0, 1);
+
 function foregroundRatio(screenshot: Buffer): number {
   const { data, width, height } = PNG.sync.read(screenshot);
   // Sample the scene background just inside the canvas to avoid clipped border pixels.
@@ -85,12 +87,11 @@ test("la escena 3D se renderiza sin errores", async ({ page }) => {
 });
 
 test("en escritorio se puede mirar mientras se camina por la puerta", async ({ page }) => {
-  const start = Date.UTC(2026, 0, 1);
-  await page.setViewportSize({ width: 640, height: 400 });
-  await page.clock.install({ time: start });
+  await page.setViewportSize({ width: 480, height: 320 });
+  await page.clock.install({ time: visitStart });
   const { canvas, bounds, area } = await openVisit(page);
   await canvas.focus();
-  await page.clock.pauseAt(start + 60_000);
+  await page.clock.pauseAt(visitStart + 60_000);
   const x = bounds.x + bounds.width / 2;
   const y = bounds.y + bounds.height / 2;
   const street = await page.screenshot({ clip: bounds, scale: "css" });
@@ -120,26 +121,30 @@ test("en escritorio se puede mirar mientras se camina por la puerta", async ({ p
 });
 
 test("las flechas permiten entrar y volver a la calle", async ({ page }) => {
+  await page.setViewportSize({ width: 480, height: 320 });
+  await page.clock.install({ time: visitStart });
   const { canvas, area } = await openVisit(page);
   await canvas.focus();
+  await page.clock.pauseAt(visitStart + 60_000);
 
   await page.keyboard.down("ArrowUp");
-  await expect(area).toHaveText("Interior", { timeout: 12_000 });
+  await page.clock.runFor(2200);
+  await expect(area).toHaveText("Interior");
   await page.keyboard.up("ArrowUp");
 
   await page.keyboard.down("ArrowDown");
-  await expect(area).toHaveText("Calle", { timeout: 5_000 });
+  await page.clock.runFor(500);
+  await expect(area).toHaveText("Calle");
   await page.keyboard.up("ArrowDown");
 });
 
 test("la fachada impide entrar a través de un muro", async ({ page }) => {
-  const start = Date.UTC(2026, 0, 1);
   // Use fewer pixels while the clock renders every simulated frame.
   await page.setViewportSize({ width: 640, height: 400 });
-  await page.clock.install({ time: start });
+  await page.clock.install({ time: visitStart });
   const { canvas, bounds, area } = await openVisit(page);
   await canvas.focus();
-  await page.clock.pauseAt(start + 60_000);
+  await page.clock.pauseAt(visitStart + 60_000);
 
   // Drive the same amount of movement even when the software renderer is slow.
   await page.keyboard.down("KeyA");
@@ -155,10 +160,11 @@ test("la fachada impide entrar a través de un muro", async ({ page }) => {
 });
 
 test.describe("controles táctiles", () => {
-  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  test.use({ viewport: { width: 390, height: 640 }, isMobile: true, hasTouch: true });
 
   test("dos dedos controlan el movimiento y la cámara de forma independiente", async ({ page }) => {
-    const { canvas, bounds, area } = await openVisit(page);
+    await page.clock.install({ time: visitStart });
+    const { bounds, area } = await openVisit(page);
     const joystick = page.locator("#joystick");
     await expect(joystick).toBeVisible();
     const stick = await joystick.boundingBox();
@@ -167,26 +173,29 @@ test.describe("controles táctiles", () => {
     const movement = { id: 1, x: stick.x + stick.width / 2, y: stick.y + stick.height / 2 };
     const look = { id: 2, x: bounds.x + bounds.width * 0.52, y: bounds.y + bounds.height * 0.48 };
 
+    await page.clock.pauseAt(visitStart + 60_000);
     await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [movement] });
     await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [movement, look] });
-    const street = await canvas.screenshot({ scale: "css" });
+    const street = await page.screenshot({ clip: bounds, scale: "css" });
     await client.send("Input.dispatchTouchEvent", {
       type: "touchMove",
       touchPoints: [movement, { ...look, x: look.x + 124, y: look.y + 30 }],
     });
-    await expect.poll(async () => changedRatio(street, await canvas.screenshot({ scale: "css" })))
-      .toBeGreaterThan(0.06);
+    await page.clock.runFor(34);
+    expect(changedRatio(street, await page.screenshot({ clip: bounds, scale: "css" }))).toBeGreaterThan(0.06);
 
     const walking = { ...movement, y: movement.y - 42 };
     await client.send("Input.dispatchTouchEvent", {
       type: "touchMove",
       touchPoints: [walking, { ...look, x: look.x + 124, y: look.y + 30 }],
     });
+    await page.clock.runFor(64);
     await client.send("Input.dispatchTouchEvent", {
       type: "touchMove",
       touchPoints: [walking, { ...look, x: look.x + 8, y: look.y + 16 }],
     });
-    await expect(area).toHaveText("Interior", { timeout: 10_000 });
+    await page.clock.runFor(2180);
+    await expect(area).toHaveText("Interior");
     await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     await expect(page.locator("#joystick-thumb")).toHaveCSS("transform", "none");
   });
