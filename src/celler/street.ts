@@ -64,9 +64,8 @@ export function buildStreet(scene: Scene, geometry: Geometry) {
     box("cerco claro de entrada", [0.15, 3.02, 0.14], [side * doorHalfWidth, 1.51, -0.19], trim);
   }
   box("dintel claro de entrada", [2.12, 0.16, 0.14], [0, 3.01, -0.19], trim);
-  // Open the left leaf to leave the passage free while keeping the dark timber frame.
-  box("canto de la puerta abierta", [0.095, 2.25, 0.84], [-0.86, 1.13, 0.64], walnut, true);
-  box("tirador de latón", [0.12, 0.39, 0.05], [-0.79, 1.11, 0.99], trim);
+  box("hoja abierta sobre la jamba derecha", [0.095, 2.25, 0.84], [0.86, 1.13, 0.64], walnut, true);
+  box("tirador de latón", [0.12, 0.39, 0.05], [0.79, 1.11, 0.99], trim);
   sign("rótulo del cristal", ["Celler", "1912"], 0.95, 0.53, [0, 2.67, -0.099], "#F6EDE0", "transparent", "italic bold 118px Georgia");
   sign("número 55", ["55"], 0.19, 0.16, [-1.23, 2.11, -0.17], "#344248", "#E6DED3", "bold 151px sans-serif");
   sign("placa de la calle Major", ["CARRER", "MAJOR"], 0.55, 0.32, [1.56, 2.18, -0.17], "#3D4142", "#EFE3D0", "bold 78px sans-serif");

@@ -1,4 +1,4 @@
-import { cellerLayout } from "./celler-layout";
+import { cellerLayout, interiorFootprint } from "./celler-layout";
 
 const walkSpeed = 3.2;
 const lookSensitivity = 0.003;
@@ -32,7 +32,7 @@ export function lookOrientation({ yaw, pitch }: Orientation, deltaX: number, del
 }
 
 export function visitZone({ x, z }: GroundVector): "interior" | "street" {
-  const inside = x > cellerLayout.left && x < cellerLayout.right &&
-    z > cellerLayout.entrance && z < cellerLayout.rear;
+  const inside = z > cellerLayout.entrance && interiorFootprint.some(([left, right, start, end]) =>
+    x >= left && x <= right && z >= start && z <= end);
   return inside ? "interior" : "street";
 }
