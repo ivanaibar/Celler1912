@@ -109,18 +109,22 @@ test("en escritorio se puede mirar mientras se camina por la puerta", async ({ p
 });
 
 test("la fachada impide entrar a través de un muro", async ({ page }) => {
-  const { canvas, area } = await openVisit(page);
+  const start = Date.UTC(2026, 0, 1);
+  await page.clock.install({ time: start });
+  const { canvas, bounds, area } = await openVisit(page);
   await canvas.focus();
+  await page.clock.pauseAt(start + 60_000);
+
+  // Drive the same amount of movement even when the software renderer is slow.
   await page.keyboard.down("KeyD");
-  await page.waitForTimeout(730);
+  await page.clock.runFor(740);
   await page.keyboard.up("KeyD");
   await page.keyboard.down("KeyW");
-  // Hold long enough to reach the wall and compare two frames under continued input.
-  await page.waitForTimeout(3_200);
-  const atWall = await canvas.screenshot({ scale: "css" });
-  await page.waitForTimeout(450);
-  expect(changedRatio(atWall, await canvas.screenshot({ scale: "css" }))).toBeLessThan(0.005);
+  await page.clock.runFor(2350);
   await expect(area).toHaveText("Calle");
+  const atWall = await page.screenshot({ clip: bounds, scale: "css" });
+  await page.clock.runFor(400);
+  expect(changedRatio(atWall, await page.screenshot({ clip: bounds, scale: "css" }))).toBeLessThan(0.005);
   await page.keyboard.up("KeyW");
 });
 
