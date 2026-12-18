@@ -69,8 +69,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           FAILED_RUN: ${{ github.event.workflow_run.id }}
+          FAILED_RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
         run: |
-          gh run view "$FAILED_RUN" --log-failed > "$RUNNER_TEMP/failed-ci.log"
+          gh run view "$FAILED_RUN" --attempt "$FAILED_RUN_ATTEMPT" --log-failed > "$RUNNER_TEMP/failed-ci.log"
           {
             cat trusted/.agents/skills/reparar-ci/SKILL.md
             cat <<'PROMPT'
@@ -99,6 +100,8 @@ jobs:
         env:
           FAILED_SHA: ${{ needs.plan.outputs.sha }}
         run: |
+          git diff --quiet "$FAILED_SHA" -- . ':(exclude)src/**' ':(exclude)index.html'
+          test -z "$(git ls-files --others --exclude-standard)"
           npm run check
           npm run test:e2e
           git diff --binary "$FAILED_SHA" -- src index.html > "$RUNNER_TEMP/repair.diff"
