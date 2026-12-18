@@ -8,14 +8,21 @@
     <title>Celler 1912</title>
   </head>
   <body>
-    <main>
-      <header>
+    <main class="game">
+      <canvas id="scene" tabindex="0" aria-label="Visita en primera persona" aria-describedby="desktop-help touch-help"></canvas>
+      <header class="visit-header">
         <h1>Celler 1912</h1>
-        <p>Visita virtual · L’Hospitalet de Llobregat</p>
+        <p>L’Hospitalet de Llobregat</p>
       </header>
-      <div class="scene">
-        <canvas id="scene" role="img" aria-label="Maqueta 3D de una fachada con una puerta, dos ventanas y dos barriles"></canvas>
-        <p id="scene-status" role="status">Cargando la escena 3D…</p>
+      <output id="area" aria-label="Zona actual">Calle</output>
+      <p id="scene-status" role="status">Cargando la escena 3D…</p>
+      <div class="desktop-controls">
+        <p id="desktop-help">WASD o flechas para caminar · Arrastra para mirar</p>
+        <button id="capture-mouse" type="button" title="Pulsa Esc para soltar el ratón">Capturar ratón</button>
+      </div>
+      <div class="touch-controls">
+        <div id="joystick" aria-hidden="true"><span id="joystick-thumb"></span></div>
+        <p id="touch-help">Joystick para caminar<br />Desliza con otro dedo para mirar</p>
       </div>
     </main>
     <script type="module" src="/src/main.ts"></script>

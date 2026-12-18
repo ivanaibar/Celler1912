@@ -1,6 +1,6 @@
 :root {
   font-family: system-ui, sans-serif;
-  color: #f2e7d3;
+  color: #f7eedc;
   background: #181e1a;
   color-scheme: dark;
   font-synthesis: none;
@@ -8,46 +8,154 @@
 
 body {
   margin: 0;
-}
-
-main {
-  width: min(68rem, calc(100% - 2rem));
-  margin-inline: auto;
-  padding-block: clamp(2rem, 8vh, 5rem) 2rem;
-}
-
-header {
-  margin-bottom: clamp(1.25rem, 4vw, 2rem);
-}
-
-h1 {
-  margin: 0;
-  font: normal clamp(2.75rem, 8vw, 5rem) / 1 Georgia, serif;
-}
-
-header p {
-  margin: 0.7rem 0 0;
-  color: #ccc2ad;
-}
-
-.scene {
-  position: relative;
-  height: clamp(22rem, 66svh, 42rem);
   overflow: hidden;
-  border: 1px solid #536054;
-  border-radius: 0.5rem;
-  background: #272f29;
+}
+
+.game {
+  --edge: clamp(0.9rem, 3vw, 2rem);
+  position: relative;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  isolation: isolate;
 }
 
 canvas {
   display: block;
   width: 100%;
   height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+canvas:active {
+  cursor: grabbing;
+}
+
+canvas.pointer-locked {
+  cursor: none;
+}
+
+canvas:focus-visible {
+  outline: 2px solid #f3d9a8;
+  outline-offset: -3px;
+}
+
+.visit-header,
+#area,
+#scene-status,
+.desktop-controls,
+.touch-controls {
+  position: absolute;
+  pointer-events: none;
+}
+
+.visit-header,
+#area,
+.desktop-controls,
+.touch-controls {
+  visibility: hidden;
+}
+
+.ready :is(.visit-header, #area, .desktop-controls, .touch-controls) {
+  visibility: visible;
+}
+
+.visit-header {
+  inset: var(--edge) auto auto var(--edge);
+  padding: 0.65rem 0.95rem 0.8rem;
+  background: #17241ee8;
+  border-left: 2px solid #dcb987;
+}
+
+h1 {
+  margin: 0;
+  font: normal clamp(1.55rem, 4vw, 2.45rem) / 1 Georgia, serif;
+}
+
+.visit-header p {
+  margin: 0.3rem 0 0;
+  color: #dfc9aa;
+  font-size: 0.78rem;
+}
+
+#area {
+  inset: var(--edge) var(--edge) auto auto;
+  padding: 0.42rem 0.72rem;
+  color: #f4e3bf;
+  background: #17241ee8;
+  border: 1px solid #e1c69b66;
+  border-radius: 0.3rem;
+  font-size: 0.78rem;
 }
 
 #scene-status {
-  position: absolute;
-  inset: auto 1rem 1rem;
+  inset: auto var(--edge) 45%;
   margin: 0;
   text-align: center;
+}
+
+.desktop-controls {
+  inset: auto var(--edge) var(--edge);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.desktop-controls p,
+.touch-controls p,
+#capture-mouse {
+  margin: 0;
+  padding: 0.45rem 0.68rem;
+  border-radius: 0.35rem;
+  color: #f7eedc;
+  background: #17241ee8;
+  font: inherit;
+  font-size: 0.77rem;
+}
+
+#capture-mouse {
+  border: 1px solid #e1c69b66;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.touch-controls {
+  display: none;
+}
+
+#joystick {
+  display: grid;
+  place-items: center;
+  width: 6.5rem;
+  height: 6.5rem;
+  flex: 0 0 auto;
+  border: 1px solid #f3ddaf99;
+  background: #17241e94;
+  border-radius: 50%;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+#joystick-thumb {
+  width: 2.45rem;
+  height: 2.45rem;
+  border-radius: 50%;
+  background: #f3ddafcf;
+  pointer-events: none;
+}
+
+@media (any-pointer: coarse) {
+  .desktop-controls {
+    display: none;
+  }
+
+  .touch-controls {
+    inset: auto var(--edge) max(var(--edge), env(safe-area-inset-bottom)) var(--edge);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 0.75rem;
+  }
 }
