@@ -1,16 +1,17 @@
-import type { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
+import type { VisitorInput } from "./visit/visitor";
 
-const movementKeys = new Set([
-  "KeyW", "KeyA", "KeyS", "KeyD",
-  "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight",
-]);
-const walkSpeed = 3.2;
+const directions = {
+  right: ["KeyD", "ArrowRight"],
+  left: ["KeyA", "ArrowLeft"],
+  forward: ["KeyW", "ArrowUp"],
+  back: ["KeyS", "ArrowDown"],
+};
+const movementKeys = new Set(Object.values(directions).flat());
 const stickRadius = 34;
-const lookSensitivity = 0.003;
 
 export function createControls(
   canvas: HTMLCanvasElement,
-  camera: FreeCamera,
+  visitor: VisitorInput,
   joystick: HTMLElement,
   thumb: HTMLElement,
   captureButton: HTMLButtonElement,
@@ -24,12 +25,6 @@ export function createControls(
   let stickY = 0;
   let lastLookX = 0;
   let lastLookY = 0;
-
-  function look(deltaX: number, deltaY: number) {
-    camera.rotation.y += deltaX * lookSensitivity;
-    const pitch = camera.rotation.x + deltaY * lookSensitivity;
-    camera.rotation.x = Math.max(-1.35, Math.min(1.35, pitch));
-  }
 
   function updateStick(event: PointerEvent) {
     const bounds = joystick.getBoundingClientRect();
@@ -88,7 +83,7 @@ export function createControls(
 
   canvas.addEventListener("pointermove", (event) => {
     if (event.pointerId !== lookPointer || document.pointerLockElement === canvas) return;
-    look(event.clientX - lastLookX, event.clientY - lastLookY);
+    visitor.look(event.clientX - lastLookX, event.clientY - lastLookY);
     lastLookX = event.clientX;
     lastLookY = event.clientY;
   }, options);
@@ -120,24 +115,14 @@ export function createControls(
   }, options);
 
   document.addEventListener("mousemove", (event) => {
-    if (document.pointerLockElement === canvas) look(event.movementX, event.movementY);
+    if (document.pointerLockElement === canvas) visitor.look(event.movementX, event.movementY);
   }, options);
 
   function update(elapsedMilliseconds: number) {
-    const right = Number(keys.has("KeyD") || keys.has("ArrowRight"));
-    const left = Number(keys.has("KeyA") || keys.has("ArrowLeft"));
-    const forward = Number(keys.has("KeyW") || keys.has("ArrowUp"));
-    const back = Number(keys.has("KeyS") || keys.has("ArrowDown"));
-
-    const x = right - left + stickX;
-    const z = forward - back - stickY;
-    const step = walkSpeed * Math.min(elapsedMilliseconds, 50) / 1000 / Math.max(1, Math.hypot(x, z));
-    const yaw = camera.rotation.y;
-    camera.cameraDirection.set(
-      (x * Math.cos(yaw) + z * Math.sin(yaw)) * step,
-      0,
-      (z * Math.cos(yaw) - x * Math.sin(yaw)) * step,
-    );
+    const pressed = (codes: string[]) => Number(codes.some((code) => keys.has(code)));
+    const x = pressed(directions.right) - pressed(directions.left) + stickX;
+    const z = pressed(directions.forward) - pressed(directions.back) - stickY;
+    visitor.walk(x, z, elapsedMilliseconds);
   }
 
   return {

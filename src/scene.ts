@@ -12,15 +12,6 @@ import { CreatePlane } from "@babylonjs/core/Meshes/Builders/planeBuilder";
 import { Scene } from "@babylonjs/core/scene";
 import { createWalkCamera, setWalkCollider } from "./walk-camera";
 
-export const doorwayDepth = 0.18;
-export const interiorHalfWidth = 4.16;
-const interiorEnd = 11.05;
-
-export function isInside(position: Vector3) {
-  return Math.abs(position.x) < interiorHalfWidth &&
-    position.z > doorwayDepth && position.z < interiorEnd;
-}
-
 export function createScene(engine: Engine) {
   const scene = new Scene(engine);
   const sky = Color3.FromHexString("#ADC8C5");

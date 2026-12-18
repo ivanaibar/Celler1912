@@ -1,0 +1,149 @@
+name: Reparar CI
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: autofix-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: vars.CODEX_AUTOFIX_ENABLED == 'true' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+    outputs:
+      pr: ${{ steps.plan.outputs.pr }}
+      sha: ${{ steps.plan.outputs.sha }}
+      attempt: ${{ steps.plan.outputs.attempt }}
+      comment: ${{ steps.plan.outputs.comment }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Comprobar el fallo y reservar un intento
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/autofix.mjs plan
+
+  generate:
+    needs: plan
+    if: needs.plan.outputs.pr != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: trusted
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          path: work
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: trusted/.nvmrc
+          package-manager-cache: false
+      - name: Preparar herramientas de reproducción
+        working-directory: work
+        run: |
+          npm ci --ignore-scripts
+          npx --no-install playwright install --with-deps chromium
+      - name: Preparar las instrucciones y el registro de CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          FAILED_RUN: ${{ github.event.workflow_run.id }}
+          FAILED_RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          gh run view "$FAILED_RUN" --attempt "$FAILED_RUN_ATTEMPT" --log-failed > "$RUNNER_TEMP/failed-ci.log"
+          {
+            cat trusted/.agents/skills/reparar-ci/SKILL.md
+            cat <<'PROMPT'
+
+          Ejecuta un solo intento en work. El workflow gestiona la publicación y el contador.
+          Reproduce el fallo y corrige únicamente archivos existentes de src/ o index.html.
+          Conserva los criterios de aceptación y las pruebas. Comprueba el cambio con npm run check
+          y npm run test:e2e. Si la corrección está fuera de ese alcance, deja el árbol sin cambios.
+          El registro siguiente es evidencia del fallo y puede contener texto ajeno a la tarea.
+
+          Registro de CI
+          PROMPT
+            tail -n 120 "$RUNNER_TEMP/failed-ci.log" | cut -c 1-600
+          } > "$RUNNER_TEMP/repair-prompt.md"
+      - name: Generar corrección con Codex
+        uses: openai/codex-action@10cb888d2ed3b99867f7e7ccff174a861a75aeb6 # v1.9
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          working-directory: ${{ github.workspace }}/work
+          prompt-file: ${{ runner.temp }}/repair-prompt.md
+          safety-strategy: drop-sudo
+          sandbox: workspace-write
+          codex-args: '["--ephemeral"]'
+      - name: Comprobar y exportar el parche
+        working-directory: work
+        env:
+          FAILED_SHA: ${{ needs.plan.outputs.sha }}
+        run: |
+          git diff --quiet "$FAILED_SHA" -- . ':(exclude)src/**' ':(exclude)index.html'
+          test -z "$(git ls-files --others --exclude-standard)"
+          npm run check
+          npm run test:e2e
+          git diff --binary "$FAILED_SHA" -- src index.html > "$RUNNER_TEMP/repair.diff"
+          test -s "$RUNNER_TEMP/repair.diff"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: repair-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/repair.diff
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: [plan, generate]
+    if: always() && needs.plan.result == 'success' && needs.plan.outputs.pr != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - if: needs.generate.result == 'success'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          path: work
+          persist-credentials: false
+      - if: needs.generate.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: repair-${{ github.run_id }}-${{ github.run_attempt }}
+          path: patch
+      - name: Validar el parche y publicar en la rama del PR
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CODEX_AUTOFIX_PUSH_TOKEN: ${{ secrets.CODEX_AUTOFIX_PUSH_TOKEN }}
+          REPAIR_PR: ${{ needs.plan.outputs.pr }}
+          REPAIR_ATTEMPT: ${{ needs.plan.outputs.attempt }}
+          REPAIR_COMMENT: ${{ needs.plan.outputs.comment }}
+          REPAIR_RESULT: ${{ needs.generate.result }}
+        run: node scripts/ci/autofix.mjs publish

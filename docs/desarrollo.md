@@ -9,7 +9,19 @@
 
 ## Cuando falla una comprobación
 
-Invoca [reparar-ci](../.agents/skills/reparar-ci/SKILL.md) con el enlace al PR. Esta fase se ejecuta bajo supervisión. El presupuesto acordado para el futuro loop es de dos intentos por fallo, incluidos los commits de corrección sucesivos. El loop debe registrar el PR, el check, el commit y el resultado de cada intento.
+El workflow **Reparar CI** usa [reparar-ci](../.agents/skills/reparar-ci/SKILL.md) cuando falla `verify` sobre el commit vigente de un PR interno hacia `main`. Los PR desde forks y los cambios de configuración de CI, dependencias o instrucciones agénticas se revisan manualmente.
+
+Cada intento queda asociado al SHA y a la ejecución de CI en un comentario de GitHub Actions. Un segundo fallo tras un commit del loop hereda el presupuesto. El máximo es de dos intentos por cadena de fallos. El workflow termina ante CI en verde, dos intentos consumidos, una rama que avanzó o la ausencia de un parche seguro y comprobado. Un nuevo commit del mantenedor inicia una cadena nueva.
+
+La generación trabaja con acceso de lectura al repositorio. La publicación valida el parche y actualiza la rama del PR solo si el SHA sigue siendo el esperado. El diff automático se limita a modificar archivos de texto existentes de `src/` e `index.html`. El propietario revisa y fusiona.
+
+### Activación
+
+Después de fusionar el workflow, guarda `OPENAI_API_KEY` y `CODEX_AUTOFIX_PUSH_TOKEN` como secretos de Actions. Para el segundo, usa un token de acceso granular de un colaborador con escritura, limitado a Celler1912 y a **Contents: read and write**. Ese token hace que cada commit automático dispare el CI normal del PR. Activa la variable de repositorio `CODEX_AUTOFIX_ENABLED=true` cuando estén configurados ambos secretos, y desactívala para pausar el loop. El uso de la API de OpenAI genera consumo.
+
+Para diagnóstico manual, invoca `reparar-ci` con el enlace al PR. Separa los casos de infraestructura o permisos de los fallos de aplicación que puede corregir el loop.
+
+[Codex en GitHub Actions](https://learn.chatgpt.com/docs/github-action) · [Eventos iniciados por un workflow en GitHub](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow)
 
 Si un fallo revela que faltaba contexto, un comando reproducible o una comprobación, corrige esa carencia cerca del código o de la herramienta que la necesita. Usa [AGENTS.md](../AGENTS.md) para localizar las instrucciones y este documento para las decisiones de trabajo compartidas.
 
