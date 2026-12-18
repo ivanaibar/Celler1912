@@ -2,6 +2,13 @@
 
 Visita virtual del Celler 1912 en L’Hospitalet de Llobregat. La primera versión permite empezar en la calle, cruzar la puerta y recorrer un interior reconocible en primera persona. Las conversaciones y los minijuegos pertenecen a fases posteriores.
 
+## Mapa del repositorio
+
+- [README](README.md) para arrancar, comprobar y desplegar el proyecto.
+- [Flujo de desarrollo](docs/desarrollo.md) para criterios de aceptación, revisión y fallos de CI.
+- [Verificar el juego](.agents/skills/verificar-juego/SKILL.md) cuando cambie la experiencia en el navegador.
+- [Reparar CI](.agents/skills/reparar-ci/SKILL.md) cuando falle una comprobación de un PR.
+
 ## Desarrollo
 
 - Usa TypeScript y Babylon.js para la escena. Vite sirve y compila la web.
