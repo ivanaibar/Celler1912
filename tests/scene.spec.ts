@@ -3,22 +3,31 @@ import { PNG } from "pngjs";
 
 function foregroundRatio(screenshot: Buffer): number {
   const { data, width, height } = PNG.sync.read(screenshot);
-  // The top-left pixel is part of the background in the current framing.
-  const [backgroundRed, backgroundGreen, backgroundBlue] = data;
+  // Sample the scene background just inside the canvas to avoid clipped border pixels.
+  const marginX = Math.ceil(width * 0.05);
+  const marginY = Math.ceil(height * 0.05);
+  const backgroundOffset = (marginY * width + marginX) * 4;
+  const [backgroundRed, backgroundGreen, backgroundBlue] = data.subarray(
+    backgroundOffset,
+    backgroundOffset + 3,
+  );
   let foregroundPixels = 0;
 
-  for (let offset = 0; offset < data.length; offset += 4) {
-    const colorDifference =
-      Math.abs(data[offset] - backgroundRed) +
-      Math.abs(data[offset + 1] - backgroundGreen) +
-      Math.abs(data[offset + 2] - backgroundBlue);
+  for (let y = marginY; y < height - marginY; y++) {
+    for (let x = marginX; x < width - marginX; x++) {
+      const offset = (y * width + x) * 4;
+      const colorDifference =
+        Math.abs(data[offset] - backgroundRed) +
+        Math.abs(data[offset + 1] - backgroundGreen) +
+        Math.abs(data[offset + 2] - backgroundBlue);
 
-    if (colorDifference > 32) {
-      foregroundPixels++;
+      if (colorDifference > 32) {
+        foregroundPixels++;
+      }
     }
   }
 
-  return foregroundPixels / (width * height);
+  return foregroundPixels / ((width - 2 * marginX) * (height - 2 * marginY));
 }
 
 test("la escena 3D se renderiza sin errores", async ({ page }) => {
