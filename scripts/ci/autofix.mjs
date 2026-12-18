@@ -109,6 +109,7 @@ function publish() {
     return;
   }
 
+  let successor;
   try {
     const patch = readFileSync("patch/repair.diff", "utf8");
     if (!patch || Buffer.byteLength(patch) > 65536) throw new Error("Parche vacío o demasiado grande.");
@@ -126,16 +127,18 @@ function publish() {
     }
     git(["-c", "user.name=Codex CI", "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
       "commit", "-m", `Corrige CI con Codex (intento ${attempt}/${maxAttempts})`]);
-    const nextSha = git(["rev-parse", "HEAD"]);
+    successor = git(["rev-parse", "HEAD"]);
     // Save the successor before the push so the next CI delivery inherits the budget.
-    recordAttempt(pr, { ...record, nextSha }, `Intento ${attempt} de ${maxAttempts}: corrección \`${nextSha.slice(0, 7)}\` preparada a partir de ${runLink}.`, comment);
+    recordAttempt(pr, { ...record, nextSha: successor }, `Intento ${attempt} de ${maxAttempts}: corrección \`${successor.slice(0, 7)}\` preparada a partir de ${runLink}.`, comment);
     if (!env.CODEX_AUTOFIX_PUSH_TOKEN) throw new Error("Falta CODEX_AUTOFIX_PUSH_TOKEN.");
     git(["-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential", "push",
       `--force-with-lease=refs/heads/${branch}:${sha}`, "origin", `HEAD:refs/heads/${branch}`], {
       env: { ...env, GH_TOKEN: env.CODEX_AUTOFIX_PUSH_TOKEN },
     });
   } catch (error) {
-    recordAttempt(pr, record, `Intento ${attempt} de ${maxAttempts} detenido al validar o publicar el parche. ${runLink}`, comment);
+    // A push can reach GitHub even if its client loses the response.
+    recordAttempt(pr, { ...record, nextSha: successor },
+      `Intento ${attempt} de ${maxAttempts}: no se pudo confirmar la publicación del parche. ${runLink}`, comment);
     throw error;
   }
 }
