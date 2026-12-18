@@ -13,9 +13,17 @@ npm run dev
 
 `npm run check` comprueba los tipos y genera la web en `dist/`. Con `npm run preview` puedes abrir esa compilación en local.
 
+Para comprobar el renderizado de la escena con Playwright sobre la compilación local:
+
+```sh
+npx playwright install chromium
+npm run check
+npm run test:e2e
+```
+
 ## GitHub y despliegue
 
-El workflow **CI** ejecuta `npm ci` y `npm run check` en los PR hacia `main` y en los cambios que llegan a esa rama. La protección de `main` debe exigir PR y el check `verify`, con cero aprobaciones obligatorias mientras haya un solo revisor.
+El workflow **CI** instala dependencias, ejecuta `npm run check` y prueba el renderizado de la escena en Chromium en los PR hacia `main` y en los cambios que llegan a esa rama. La protección de `main` exige PR y el check `verify`, con cero aprobaciones obligatorias mientras haya un solo revisor.
 
 Cloudflare Pages compila el repositorio con esta configuración. La app de GitHub está instalada para Celler1912.
 
