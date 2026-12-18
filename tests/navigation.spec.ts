@@ -16,5 +16,7 @@ test("el giro limita la inclinación y permite mirar a ambos lados", () => {
 test("la zona cambia al atravesar la entrada dentro de los límites del local", () => {
   expect(visitZone({ x: 0, z: 0 })).toBe("street");
   expect(visitZone({ x: 0, z: 0.2 })).toBe("interior");
-  expect(visitZone({ x: 4.2, z: 0.2 })).toBe("street");
+  expect(visitZone({ x: -6, z: 9 })).toBe("interior");
+  expect(visitZone({ x: 2.2, z: 5 })).toBe("street");
+  expect(visitZone({ x: -3, z: 15 })).toBe("street");
 });

@@ -131,9 +131,9 @@ test("la fachada impide entrar a través de un muro", async ({ page }) => {
   await page.clock.pauseAt(start + 60_000);
 
   // Drive the same amount of movement even when the software renderer is slow.
-  await page.keyboard.down("KeyD");
+  await page.keyboard.down("KeyA");
   await page.clock.runFor(740);
-  await page.keyboard.up("KeyD");
+  await page.keyboard.up("KeyA");
   await page.keyboard.down("KeyW");
   await page.clock.runFor(2150);
   await expect(area).toHaveText("Calle");
