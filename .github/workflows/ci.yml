@@ -36,3 +36,9 @@ jobs:
 
       - name: Comprobar tipos y compilar
         run: npm run check
+
+      - name: Instalar Chromium y sus dependencias
+        run: npx playwright install --with-deps chromium
+
+      - name: Comprobar la escena 3D en Chromium
+        run: npm run test:e2e
