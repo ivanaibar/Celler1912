@@ -1,3 +1,4 @@
+import type { Material } from "@babylonjs/core/Materials/material";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture";
@@ -18,7 +19,7 @@ export function createGeometry(scene: Scene) {
     return surface;
   }
 
-  function box(name: string, size: Point, position: Point, surface: StandardMaterial, solid = false) {
+  function box(name: string, size: Point, position: Point, surface: Material, solid = false) {
     const [width, height, depth] = size;
     const mesh = CreateBox(name, { width, height, depth }, scene);
     mesh.position.set(...position);
@@ -27,7 +28,7 @@ export function createGeometry(scene: Scene) {
     return mesh;
   }
 
-  function cylinder(name: string, diameter: number, height: number, position: Point, surface: StandardMaterial, top = diameter) {
+  function cylinder(name: string, diameter: number, height: number, position: Point, surface: Material, top = diameter) {
     const mesh = CreateCylinder(name, { diameterBottom: diameter, diameterTop: top, height, tessellation: 16 }, scene);
     mesh.position.set(...position);
     mesh.material = surface;

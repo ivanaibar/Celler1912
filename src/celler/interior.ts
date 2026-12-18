@@ -1,3 +1,5 @@
+import { VertexBuffer } from "@babylonjs/core/Buffers/buffer";
+import { CreateGround } from "@babylonjs/core/Meshes/Builders/groundBuilder";
 import type { Scene } from "@babylonjs/core/scene";
 import { cellerLayout, interiorFootprint, interiorPlan } from "../visit/celler-layout";
 import { setWalkCollider } from "../walk-camera";
@@ -8,14 +10,11 @@ import { buildInteriorLighting } from "./interior-lighting";
 
 export function buildInterior(scene: Scene, geometry: Geometry) {
   const meshStart = scene.meshes.length;
-  const { material, box, cylinder, sign, tiledGround } = geometry;
+  const { material, box, cylinder, sign } = geometry;
   const { left, right, rear, ceiling } = cellerLayout;
   const { frontEnd, galleryLeft, washroomPassage, innerWashroom, outerWashroom } = interiorPlan;
-  const cream = material("pared de la sala", "#DDD9D0");
-  const white = material("techo gris claro", "#D7D6D1");
-  const plaster = material("retorno de fachada", "#CB987F");
-  const finishes = createInteriorFinishes(scene, geometry);
-  const { oak, cabinet, zinc } = finishes;
+  const finishes = createInteriorFinishes(scene);
+  const { oak, cabinet, floor, zinc, windowRecess, plaster: cream, ceiling: white } = finishes;
   const { stool, barrelTable, table, counterSection, displayCase, refrigerator, backBar, caskRack, galleryShelves } =
     createInteriorFurniture(scene, geometry, finishes);
   const ceramic = material("cerámica de los lavabos", "#E0DFD6");
@@ -25,8 +24,17 @@ export function buildInterior(scene: Scene, geometry: Geometry) {
 
   for (const [minX, maxX, start, end] of interiorFootprint) {
     const center = (minX + maxX) / 2;
-    tiledGround("baldosa cerámica", [maxX - minX, end - start], [center, 0.006, (start + end) / 2],
-      [0.48, 0.48], 4, 4, ["#B29B83", "#A99076", "#BEA98E", "#A08B73", "#BAA288"], "#6D6054");
+    const ground = CreateGround("baldosa cerámica", { width: maxX - minX, height: end - start }, scene);
+    ground.position.set(center, 0.006, (start + end) / 2);
+    ground.material = floor;
+    // The scan spans five tiles. Use room coordinates so the grout continues between sections.
+    const textureRepeat = 2.35;
+    const positions = ground.getVerticesData(VertexBuffer.PositionKind)!;
+    const uv: number[] = [];
+    for (let i = 0; i < positions.length; i += 3) {
+      uv.push((positions[i] + ground.position.x) / textureRepeat, (positions[i + 2] + ground.position.z) / textureRepeat);
+    }
+    ground.setVerticesData(VertexBuffer.UVKind, uv);
     box("techo", [maxX - minX, 0.17, end - start], [center, ceiling, (start + end) / 2], white);
   }
 
@@ -42,17 +50,24 @@ export function buildInterior(scene: Scene, geometry: Geometry) {
   wall("pared del fondo de la galería", galleryLeft, rear, right, rear);
 
   for (const z of [1.35, 4.12, 6.89, 9.66, 12.43]) {
-    box("antepecho de Sant Roc", [0.31, 0.49, 2.77], [right, 0.245, z], plaster, true);
-    box("dintel de Sant Roc", [0.31, 0.78, 2.77], [right, 3.06, z], plaster, true);
+    box("antepecho de Sant Roc", [0.31, 0.49, 2.77], [right, 0.245, z], windowRecess, true);
+    box("dintel de Sant Roc", [0.31, 0.78, 2.77], [right, 3.06, z], windowRecess, true);
     box("cristal del ventanal lateral", [0.05, 2.17, 1.52], [right, 1.56, z], daylight, true);
     for (const side of [-1, 1]) {
-      box("paño entre ventanales", [0.31, 2.18, 0.62], [right, 1.58, z + side * 1.075], plaster, true);
+      box("paño entre ventanales", [0.31, 2.18, 0.62], [right, 1.58, z + side * 1.075], windowRecess, true);
       box("marco lateral del ventanal", [0.14, 2.27, 0.11], [right - 0.19, 1.59, z + side * 0.77], cabinet);
     }
     box("alféizar lateral", [0.26, 0.11, 1.7], [right - 0.21, 0.49, z], oak);
   }
   wall("cierre lateral del fondo", right, 13.81, right, rear);
 
+  wall("pared de la cocina hacia salón", -4.77, 5.18, -1.52, 5.18);
+  wall("pared lateral de la cocina", -1.52, 5.18, -1.52, frontEnd);
+  wall("tabique izquierdo de cocina", -4.77, 5.18, -4.77, frontEnd);
+  box("volumen fijo del fondo izquierdo", [2.28, ceiling, 2.22], [-6.0, ceiling / 2, 6.83], cream, true);
+  sign("rótulo de la cocina", ["CUINA"], 0.58, 0.20, [-3.25, 2.13, 5.098], "#E8DDC6", "#39362E", "bold 99px sans-serif");
+
+  const furnitureStart = scene.meshes.length;
   counterSection(-3.23, 2.01, 4.58, 0.68, "front");
   counterSection(-5.17, 3.59, 0.70, 2.49, "left");
   counterSection(-1.28, 3.72, 0.68, 2.75, "right");
@@ -64,11 +79,6 @@ export function buildInterior(scene: Scene, geometry: Geometry) {
 
   displayCase(-3.34, 2.02);
 
-  wall("pared de la cocina hacia salón", -4.77, 5.18, -1.52, 5.18);
-  wall("pared lateral de la cocina", -1.52, 5.18, -1.52, frontEnd);
-  wall("tabique izquierdo de cocina", -4.77, 5.18, -4.77, frontEnd);
-  box("volumen fijo del fondo izquierdo", [2.28, ceiling, 2.22], [-6.0, ceiling / 2, 6.83], cream, true);
-  sign("rótulo de la cocina", ["CUINA"], 0.58, 0.20, [-3.25, 2.13, 5.098], "#E8DDC6", "#39362E", "bold 99px sans-serif");
   refrigerator(-3.89, 4.48);
   backBar();
   caskRack();
@@ -104,6 +114,8 @@ export function buildInterior(scene: Scene, geometry: Geometry) {
   }
   stool(1.0, 10.97);
 
+  const furniture = scene.meshes.slice(furnitureStart);
+
   wall("fondo de los lavabos", innerWashroom.left, rear, galleryLeft, rear);
   wall("lado del lavabo interior", innerWashroom.left, innerWashroom.start, innerWashroom.left, rear);
   wall("muro bajo el lavabo interior", innerWashroom.left, innerWashroom.start, innerWashroom.right, innerWashroom.start);
@@ -121,6 +133,6 @@ export function buildInterior(scene: Scene, geometry: Geometry) {
     "#F8EBD3", "#413A32", "bold 88px sans-serif");
   washroomSign.rotation.y = -Math.PI / 2;
 
-  buildInteriorLighting(scene, geometry, meshStart);
+  buildInteriorLighting(scene, geometry, scene.meshes.slice(meshStart), furniture);
   return scene.meshes.slice(meshStart);
 }
