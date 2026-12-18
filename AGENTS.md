@@ -5,6 +5,7 @@ Visita virtual del Celler 1912 en L’Hospitalet de Llobregat. La primera versi�
 ## Mapa del repositorio
 
 - [README](README.md) para arrancar, comprobar y desplegar el proyecto.
+- [Arquitectura](docs/arquitectura.md) para los límites de Clean Architecture y los criterios SOLID.
 - [Flujo de desarrollo](docs/desarrollo.md) para criterios de aceptación, revisión y fallos de CI.
 - [Verificar el juego](.agents/skills/verificar-juego/SKILL.md) cuando cambie la experiencia en el navegador.
 - [Reparar CI](.agents/skills/reparar-ci/SKILL.md) cuando falle una comprobación de un PR.

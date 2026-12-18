@@ -1,6 +1,9 @@
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { createControls } from "./controls";
-import { createScene, isInside } from "./scene";
+import { createScene } from "./scene";
+import { visitZone } from "./visit/navigation";
+import { createVisitor } from "./visit/visitor";
+import { bindWalkCamera } from "./walk-camera";
 import "./style.css";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
@@ -18,7 +21,8 @@ function start() {
     engine = new Engine(canvas, true, undefined, true);
     const renderEngine = engine;
     const { scene, camera } = createScene(renderEngine);
-    const controls = createControls(canvas, camera, joystick, thumb, captureButton);
+    const visitor = createVisitor(bindWalkCamera(camera));
+    const controls = createControls(canvas, visitor, joystick, thumb, captureButton);
     const resize = new ResizeObserver(() => renderEngine.resize());
     resize.observe(canvas);
 
@@ -31,7 +35,7 @@ function start() {
       renderEngine.runRenderLoop(() => {
         controls.update(renderEngine.getDeltaTime());
         scene.render();
-        const location = isInside(camera.position) ? "Interior" : "Calle";
+        const location = visitZone(camera.position) === "interior" ? "Interior" : "Calle";
         if (area.value !== location) area.value = location;
       });
     });

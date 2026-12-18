@@ -3,6 +3,7 @@ import "@babylonjs/core/Collisions/collisionCoordinator.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { Scene } from "@babylonjs/core/scene.js";
+import type { VisitorCamera } from "./visit/visitor";
 
 const eyeHeight = 1.65;
 const colliderHeight = 2.4;
@@ -30,4 +31,19 @@ export function createWalkCamera(scene: Scene) {
     camera.position.y = eyeHeight;
   };
   return camera;
+}
+
+export function bindWalkCamera(camera: FreeCamera): VisitorCamera {
+  return {
+    readOrientation() {
+      return { pitch: camera.rotation.x, yaw: camera.rotation.y };
+    },
+    orient({ pitch, yaw }) {
+      camera.rotation.x = pitch;
+      camera.rotation.y = yaw;
+    },
+    move({ x, z }) {
+      camera.cameraDirection.set(x, 0, z);
+    },
+  };
 }
