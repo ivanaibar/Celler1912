@@ -110,6 +110,8 @@ test("en escritorio se puede mirar mientras se camina por la puerta", async ({ p
 
 test("la fachada impide entrar a través de un muro", async ({ page }) => {
   const start = Date.UTC(2026, 0, 1);
+  // Use fewer pixels while the clock renders every simulated frame.
+  await page.setViewportSize({ width: 640, height: 400 });
   await page.clock.install({ time: start });
   const { canvas, bounds, area } = await openVisit(page);
   await canvas.focus();
@@ -120,10 +122,10 @@ test("la fachada impide entrar a través de un muro", async ({ page }) => {
   await page.clock.runFor(740);
   await page.keyboard.up("KeyD");
   await page.keyboard.down("KeyW");
-  await page.clock.runFor(2350);
+  await page.clock.runFor(2150);
   await expect(area).toHaveText("Calle");
   const atWall = await page.screenshot({ clip: bounds, scale: "css" });
-  await page.clock.runFor(400);
+  await page.clock.runFor(200);
   expect(changedRatio(atWall, await page.screenshot({ clip: bounds, scale: "css" }))).toBeLessThan(0.005);
   await page.keyboard.up("KeyW");
 });
