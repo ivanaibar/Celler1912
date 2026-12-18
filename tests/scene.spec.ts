@@ -108,6 +108,19 @@ test("en escritorio se puede mirar mientras se camina por la puerta", async ({ p
   await page.keyboard.up("KeyS");
 });
 
+test("las flechas permiten entrar y volver a la calle", async ({ page }) => {
+  const { canvas, area } = await openVisit(page);
+  await canvas.focus();
+
+  await page.keyboard.down("ArrowUp");
+  await expect(area).toHaveText("Interior", { timeout: 12_000 });
+  await page.keyboard.up("ArrowUp");
+
+  await page.keyboard.down("ArrowDown");
+  await expect(area).toHaveText("Calle", { timeout: 5_000 });
+  await page.keyboard.up("ArrowDown");
+});
+
 test("la fachada impide entrar a través de un muro", async ({ page }) => {
   const start = Date.UTC(2026, 0, 1);
   // Use fewer pixels while the clock renders every simulated frame.
