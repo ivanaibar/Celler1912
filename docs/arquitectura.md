@@ -4,6 +4,7 @@
 
 - `src/visit/` contiene las reglas de movimiento, giro y ubicación, junto con el contrato mínimo que usa el controlador. Sus dependencias se mantienen dentro de la visita y de TypeScript.
 - `src/controls.ts` adapta teclado, ratón y punteros táctiles al contrato del visitante. `src/walk-camera.ts` y `src/scene.ts` adaptan la cámara, las colisiones y la geometría a Babylon.js.
+- `src/visit/celler-layout.ts` comparte los límites estimados del local entre la detección de zona y los constructores de calle e interior de `src/celler/`. Las [referencias de la recreación](referencias-celler.md) explican qué elementos se observaron.
 - `src/main.ts` conecta el motor, la visita y el DOM. El navegador y Babylon.js se prueban en sus propios puntos de integración. Las reglas puras se prueban con datos simples.
 
 ## Reparación de CI
