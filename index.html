@@ -21,8 +21,15 @@
         <button id="capture-mouse" type="button" title="Pulsa Esc para soltar el ratón">Capturar ratón</button>
       </div>
       <div class="touch-controls">
-        <div id="joystick" aria-hidden="true"><span id="joystick-thumb"></span></div>
-        <p id="touch-help">Joystick para caminar<br />Desliza con otro dedo para mirar</p>
+        <p id="touch-help" class="visually-hidden">Control izquierdo para caminar y derecho para mirar</p>
+        <div class="touch-control" aria-hidden="true">
+          <span>Caminar</span>
+          <div id="joystick" class="joystick"><span id="joystick-thumb" class="joystick-thumb"></span></div>
+        </div>
+        <div class="touch-control" aria-hidden="true">
+          <span>Mirar</span>
+          <div id="look-joystick" class="joystick"><span id="look-joystick-thumb" class="joystick-thumb"></span></div>
+        </div>
       </div>
     </main>
     <script type="module" src="/src/main.ts"></script>

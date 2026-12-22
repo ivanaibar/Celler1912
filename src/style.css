@@ -104,7 +104,7 @@ h1 {
 }
 
 .desktop-controls p,
-.touch-controls p,
+.touch-control > span,
 #capture-mouse {
   margin: 0;
   padding: 0.45rem 0.68rem;
@@ -125,11 +125,11 @@ h1 {
   display: none;
 }
 
-#joystick {
+.joystick {
   display: grid;
   place-items: center;
-  width: 6.5rem;
-  height: 6.5rem;
+  width: clamp(4.5rem, 24vmin, 6.5rem);
+  aspect-ratio: 1;
   flex: 0 0 auto;
   border: 1px solid #f3ddaf99;
   background: #17241e94;
@@ -138,12 +138,26 @@ h1 {
   touch-action: none;
 }
 
-#joystick-thumb {
+.joystick-thumb {
   width: 2.45rem;
   height: 2.45rem;
   border-radius: 50%;
   background: #f3ddafcf;
   pointer-events: none;
+}
+
+.touch-control {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 @media (any-pointer: coarse) {

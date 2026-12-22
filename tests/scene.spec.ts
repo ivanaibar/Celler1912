@@ -165,38 +165,50 @@ test.describe("controles táctiles", () => {
   test("dos dedos controlan el movimiento y la cámara de forma independiente", async ({ page }) => {
     await page.clock.install({ time: visitStart });
     const { bounds, area } = await openVisit(page);
-    const joystick = page.locator("#joystick");
-    await expect(joystick).toBeVisible();
-    const stick = await joystick.boundingBox();
-    if (!stick) throw new Error("No se pudo localizar el joystick");
+    const movementControl = page.locator("#joystick");
+    const lookControl = page.locator("#look-joystick");
+    const movementThumb = page.locator("#joystick-thumb");
+    const lookThumb = page.locator("#look-joystick-thumb");
+    await expect(movementControl).toBeVisible();
+    await expect(lookControl).toBeVisible();
+    const movementBounds = await movementControl.boundingBox();
+    const lookBounds = await lookControl.boundingBox();
+    if (!movementBounds || !lookBounds) throw new Error("No se pudieron localizar los joysticks");
+    expect(movementBounds.x + movementBounds.width).toBeLessThan(lookBounds.x);
+
     const client = await page.context().newCDPSession(page);
-    const movement = { id: 1, x: stick.x + stick.width / 2, y: stick.y + stick.height / 2 };
-    const look = { id: 2, x: bounds.x + bounds.width * 0.52, y: bounds.y + bounds.height * 0.48 };
+    const movement = { id: 1, x: movementBounds.x + movementBounds.width / 2, y: movementBounds.y + movementBounds.height / 2 };
+    const look = { id: 2, x: lookBounds.x + lookBounds.width / 2, y: lookBounds.y + lookBounds.height / 2 };
+    const walking = { ...movement, y: movement.y - 42 };
+    const sceneCrop = { ...bounds, height: bounds.height * 0.65 };
 
     await page.clock.pauseAt(visitStart + 60_000);
     await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [movement] });
     await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [movement, look] });
-    const street = await page.screenshot({ clip: bounds, scale: "css" });
-    await client.send("Input.dispatchTouchEvent", {
-      type: "touchMove",
-      touchPoints: [movement, { ...look, x: look.x + 124, y: look.y + 30 }],
-    });
-    await page.clock.runFor(34);
-    expect(changedRatio(street, await page.screenshot({ clip: bounds, scale: "css" }))).toBeGreaterThan(0.06);
+    const street = await page.screenshot({ clip: sceneCrop, scale: "css" });
 
-    const walking = { ...movement, y: movement.y - 42 };
     await client.send("Input.dispatchTouchEvent", {
       type: "touchMove",
-      touchPoints: [walking, { ...look, x: look.x + 124, y: look.y + 30 }],
+      touchPoints: [movement, { ...look, x: look.x + 42 }],
     });
-    await page.clock.runFor(64);
+    await expect(lookThumb).toHaveCSS("transform", /^matrix\(1, 0, 0, 1, [1-9]/);
+    await page.clock.runFor(224);
+    expect(changedRatio(street, await page.screenshot({ clip: sceneCrop, scale: "css" }))).toBeGreaterThan(0.06);
+
+    // Correct the turn while starting to walk, then keep the left stick engaged.
     await client.send("Input.dispatchTouchEvent", {
       type: "touchMove",
-      touchPoints: [walking, { ...look, x: look.x + 8, y: look.y + 16 }],
+      touchPoints: [walking, { ...look, x: look.x - 42 }],
     });
-    await page.clock.runFor(2180);
+    await expect(lookThumb).toHaveCSS("transform", /^matrix\(1, 0, 0, 1, -[1-9]/);
+    await expect(movementThumb).toHaveCSS("transform", /^matrix\(1, 0, 0, 1, 0, -[1-9]/);
+    await page.clock.runFor(224);
+    await client.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [walking, look] });
+    await expect(lookThumb).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 0)");
+    await page.clock.runFor(2016);
     await expect(area).toHaveText("Interior");
-    await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await expect(page.locator("#joystick-thumb")).toHaveCSS("transform", "none");
+    await client.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
+    await expect(movementThumb).toHaveCSS("transform", "none");
+    await expect(lookThumb).toHaveCSS("transform", "none");
   });
 });

@@ -1,6 +1,7 @@
 import type { Scene } from "@babylonjs/core/scene";
 import { cellerLayout, interiorFootprint, interiorPlan } from "../visit/celler-layout";
 import { setWalkCollider } from "../walk-camera";
+import type { CrowdSeat } from "./crowd-layout";
 import type { Geometry } from "./geometry";
 import { createInteriorFinishes } from "./interior-finishes";
 import { createInteriorFurniture } from "./interior-furniture";
@@ -16,8 +17,13 @@ export function buildInterior(scene: Scene, geometry: Geometry) {
   const plaster = material("retorno de fachada", "#CB987F");
   const finishes = createInteriorFinishes(scene, geometry);
   const { oak, cabinet, zinc } = finishes;
-  const { stool, barrelTable, table, counterSection, displayCase, refrigerator, backBar, caskRack, galleryShelves } =
+  const { stool: buildStool, barrelTable, table, counterSection, displayCase, refrigerator, backBar, caskRack, galleryShelves } =
     createInteriorFurniture(scene, geometry, finishes);
+  const seats: CrowdSeat[] = [];
+  function stool(x: number, z: number, yaw = 0) {
+    buildStool(x, z);
+    seats.push({ x, z, yaw });
+  }
   const ceramic = material("cerámica de los lavabos", "#E0DFD6");
   const daylight = material("cristal de Sant Roc", "#C9D7D4");
   daylight.alpha = 0.21;
@@ -58,9 +64,9 @@ export function buildInterior(scene: Scene, geometry: Geometry) {
   counterSection(-1.28, 3.72, 0.68, 2.75, "right");
   for (const x of [-4.6, -3.32, -2.03]) stool(x, 1.31);
   for (const x of [-6.14, -4.01, -2.63]) stool(x, 0.53);
-  for (const z of [2.83, 3.95, 4.96]) stool(-5.87, z);
-  for (const z of [2.42, 3.49, 4.52]) stool(-6.66, z);
-  for (const z of [3.15, 4.45]) stool(-0.74, z);
+  for (const z of [2.83, 3.95, 4.96]) stool(-5.87, z, Math.PI / 2);
+  for (const z of [2.42, 3.49, 4.52]) stool(-6.66, z, Math.PI / 2);
+  for (const z of [3.15, 4.45]) stool(-0.74, z, -Math.PI / 2);
 
   displayCase(-3.34, 2.02);
 
@@ -84,23 +90,25 @@ export function buildInterior(scene: Scene, geometry: Geometry) {
   table("mesa junto a la entrada", 1.20, 2.38, 1.05, 0.54);
   for (const x of [0.93, 1.46]) {
     stool(x, 1.82);
-    stool(x, 2.94);
+    stool(x, 2.94, Math.PI);
   }
   barrelTable(1.30, 4.20, 0.83);
-  for (const [x, z] of [[0.86, 3.73], [1.71, 3.73], [0.86, 4.68], [1.73, 4.68]]) stool(x, z);
+  for (const [x, z] of [[0.86, 3.73], [1.71, 3.73], [0.86, 4.68], [1.73, 4.68]]) {
+    stool(x, z, Math.atan2(1.3 - x, 4.2 - z));
+  }
   for (const z of [7.05, 8.53]) {
     table("mesa alta a pared", 1.22, z, 1.55, 0.55);
     for (const x of [0.8, 1.53]) {
       stool(x, z - 0.55);
-      stool(x, z + 0.55);
+      stool(x, z + 0.55, Math.PI);
     }
   }
   barrelTable(-0.72, 9.94, 0.66);
   barrelTable(-0.71, 11.35, 0.65);
   table("mesa larga del fondo", 1.06, 12.83, 0.65, 3.05);
   for (const z of [11.92, 12.82, 13.77]) {
-    stool(0.51, z);
-    stool(1.62, z);
+    stool(0.51, z, Math.PI / 2);
+    stool(1.62, z, -Math.PI / 2);
   }
   stool(1.0, 10.97);
 
@@ -122,5 +130,5 @@ export function buildInterior(scene: Scene, geometry: Geometry) {
   washroomSign.rotation.y = -Math.PI / 2;
 
   buildInteriorLighting(scene, geometry, meshStart);
-  return scene.meshes.slice(meshStart);
+  return { meshes: scene.meshes.slice(meshStart), seats };
 }
