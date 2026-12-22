@@ -12,6 +12,8 @@ const area = document.querySelector<HTMLOutputElement>("#area")!;
 const game = document.querySelector<HTMLElement>(".game")!;
 const joystick = document.querySelector<HTMLElement>("#joystick")!;
 const thumb = document.querySelector<HTMLElement>("#joystick-thumb")!;
+const lookJoystick = document.querySelector<HTMLElement>("#look-joystick")!;
+const lookThumb = document.querySelector<HTMLElement>("#look-joystick-thumb")!;
 const captureButton = document.querySelector<HTMLButtonElement>("#capture-mouse")!;
 
 function start() {
@@ -20,9 +22,9 @@ function start() {
   try {
     engine = new Engine(canvas, true, undefined, true);
     const renderEngine = engine;
-    const { scene, camera } = createScene(renderEngine);
+    const { scene, camera, updateCustomers } = createScene(renderEngine);
     const visitor = createVisitor(bindWalkCamera(camera));
-    const controls = createControls(canvas, visitor, joystick, thumb, captureButton);
+    const controls = createControls(canvas, visitor, joystick, thumb, lookJoystick, lookThumb, captureButton);
     const resize = new ResizeObserver(() => renderEngine.resize());
     resize.observe(canvas);
 
@@ -33,7 +35,9 @@ function start() {
       });
 
       renderEngine.runRenderLoop(() => {
-        controls.update(renderEngine.getDeltaTime());
+        const elapsedMilliseconds = renderEngine.getDeltaTime();
+        controls.update(elapsedMilliseconds);
+        updateCustomers(elapsedMilliseconds);
         scene.render();
         const location = visitZone(camera.position) === "interior" ? "Interior" : "Calle";
         if (area.value !== location) area.value = location;

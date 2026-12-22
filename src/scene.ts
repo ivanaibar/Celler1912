@@ -4,6 +4,9 @@ import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
+import { createCrowdLayout } from "./celler/crowd-layout";
+import { createCrowdVisual } from "./celler/crowd-visual";
+import { createCrowd } from "./visit/crowd";
 import { createGeometry } from "./celler/geometry";
 import { buildInterior } from "./celler/interior";
 import { buildStreet } from "./celler/street";
@@ -28,10 +31,18 @@ export function createScene(engine: Engine) {
 
   const geometry = createGeometry(scene);
   buildStreet(scene, geometry);
-  const interiorMeshes = buildInterior(scene, geometry);
+  const { meshes: interiorMeshes, seats } = buildInterior(scene, geometry);
   ambient.excludedMeshes = interiorMeshes;
   sun.excludedMeshes = interiorMeshes;
   for (const mesh of scene.meshes) mesh.freezeWorldMatrix();
 
-  return { scene, camera };
+  const crowd = createCrowd(createCrowdLayout(scene.meshes, seats));
+  const crowdVisual = createCrowdVisual(scene);
+
+  function updateCustomers(elapsedMilliseconds: number) {
+    const step = Math.min(elapsedMilliseconds, 100);
+    crowdVisual.update(crowd.update(step), step);
+  }
+
+  return { scene, camera, updateCustomers };
 }
