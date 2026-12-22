@@ -1,55 +1,66 @@
-import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
+import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial";
+import { Texture } from "@babylonjs/core/Materials/Textures/texture";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import type { Scene } from "@babylonjs/core/scene";
-import type { Geometry } from "./geometry";
+import floorColor from "../assets/interior/baldosa-color.webp";
+import floorNormal from "../assets/interior/baldosa-normal.webp";
+import floorArm from "../assets/interior/baldosa-arm.webp";
+import oakColor from "../assets/interior/madera-barnizada-color.webp";
+import oakNormal from "../assets/interior/madera-barnizada-normal.webp";
+import oakArm from "../assets/interior/madera-barnizada-arm.webp";
+import cabinetColor from "../assets/interior/madera-oscura-color.webp";
+import cabinetNormal from "../assets/interior/madera-oscura-normal.webp";
+import cabinetArm from "../assets/interior/madera-oscura-arm.webp";
 
-export function createInteriorFinishes(scene: Scene, { material }: Geometry) {
-  function timber(name: string, colors: readonly string[], across: boolean, varnished = false) {
-    const size = 256;
-    const texture = new DynamicTexture(name, { width: size, height: size }, scene, true);
-    const context = texture.getContext();
-    if (across) {
-      context.translate(size, 0);
-      context.rotate(Math.PI / 2);
-    }
+interface SurfaceMaps {
+  color: Texture;
+  normal: Texture;
+  arm: Texture;
+}
 
-    // Repeatable, wavy grain and darker seams between the boards.
-    const boardWidth = size / colors.length;
-    for (const [index, color] of colors.entries()) {
-      context.fillStyle = color;
-      context.fillRect(index * boardWidth, 0, boardWidth + 1, size);
-      context.fillStyle = "rgba(54, 29, 15, 0.30)";
-      context.fillRect(index * boardWidth, 0, 1, size);
-    }
-    for (let x = 1; x < size; x += 2) {
-      const phase = x * 1.37;
-      context.strokeStyle = x % 5 === 0 ? "rgba(255, 227, 177, 0.13)" : "rgba(53, 26, 13, 0.10)";
-      context.beginPath();
-      for (let y = 0; y <= size; y += 8) {
-        const grain = x + Math.sin(y / 29 + phase) * 1.8 + Math.cos(y / 67 + phase) * 1.2;
-        if (y === 0) context.moveTo(grain, y);
-        else context.lineTo(grain, y);
-      }
-      context.stroke();
-    }
-    texture.update();
-    const surface = material(name, "#FFFFFF");
-    surface.diffuseTexture = texture;
-    if (varnished) {
-      surface.specularColor = Color3.FromHexString("#665747");
-      surface.specularPower = 36;
+export function createInteriorFinishes(scene: Scene) {
+  function loadMaps(colorUrl: string, normalUrl: string, armUrl: string, relief: number): SurfaceMaps {
+    const color = new Texture(colorUrl, scene);
+    const normal = new Texture(normalUrl, scene);
+    const arm = new Texture(armUrl, scene);
+    normal.gammaSpace = arm.gammaSpace = false;
+    normal.level = relief;
+    return { color, normal, arm };
+  }
+
+  function finish(name: string, tint: string, roughness: number, metalness = 0, maps?: SurfaceMaps) {
+    const surface = new PBRMaterial(name, scene);
+    surface.albedoColor = Color3.FromHexString(tint).toLinearSpace();
+    surface.roughness = roughness;
+    surface.metallic = metalness;
+    if (maps) {
+      surface.albedoTexture = maps.color;
+      surface.bumpTexture = maps.normal;
+      surface.metallicTexture = maps.arm;
+      // Poly Haven packs occlusion, roughness and metalness into RGB.
+      surface.useAmbientOcclusionFromMetallicTextureRed = true;
+      surface.useRoughnessFromMetallicTextureGreen = true;
+      surface.useRoughnessFromMetallicTextureAlpha = false;
+      surface.useMetallnessFromMetallicTextureBlue = true;
     }
     return surface;
   }
 
+  const timber = loadMaps(oakColor, oakNormal, oakArm, 0.62);
+  const agedWood = loadMaps(cabinetColor, cabinetNormal, cabinetArm, 0.56);
+  const ceramic = loadMaps(floorColor, floorNormal, floorArm, 0.68);
   return {
-    oak: timber("madera barnizada de la barra y las mesas", ["#AE8757", "#B99462", "#B38A55", "#BF9A65"], true, true),
-    cabinet: timber("madera oscura con veta vertical", ["#6D4D34", "#75543A", "#684A32", "#825E41"], false),
-    staves: timber("duelas de roble", ["#91683D", "#A7804E", "#987045", "#AA8150", "#88623B", "#AB8250", "#9C7746", "#9E7445"], true),
-    barrelHead: timber("tablas de los fondos de bota", ["#A77A4D", "#A98453", "#987244", "#B19061"], true),
-    iron: material("hierro pintado de los taburetes", "#302B26"),
-    seat: material("asiento redondo oscuro", "#3B322B"),
-    zinc: material("flejes de metal envejecidos", "#73746F"),
-    counter: material("panel gris mate de la barra", "#535456"),
+    oak: finish("madera barnizada de la barra y las mesas", "#FFFFFF", 0.7, 0, timber),
+    cabinet: finish("madera oscura con desgaste", "#F8E9DB", 0.93, 0, agedWood),
+    staves: finish("duelas de roble", "#DFD5CA", 0.94, 0, timber),
+    barrelHead: finish("tablas de los fondos de bota", "#F1DFCB", 0.9, 0, timber),
+    floor: finish("baldosa cerámica desgastada", "#FFF4E4", 0.9, 0, ceramic),
+    plaster: finish("pared pintada de la sala", "#DDD9D0", 0.96),
+    windowRecess: finish("revoco del ventanal", "#CBA891", 0.94),
+    ceiling: finish("techo gris claro", "#D7D6D1", 0.94),
+    iron: finish("hierro pintado de los taburetes", "#48413C", 0.58, 0.22),
+    seat: finish("asiento redondo oscuro", "#473D35", 0.71),
+    zinc: finish("flejes de metal envejecidos", "#92918A", 0.52, 0.58),
+    counter: finish("panel gris mate de la barra", "#666769", 0.72),
   };
 }
