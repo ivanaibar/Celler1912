@@ -39,24 +39,27 @@ export function createCustomerAssets(scene: Scene) {
     const positions: number[] = [];
     const indices: number[] = [];
     const uvs: number[] = [];
-    for (const [level, [y, width, depth, center = 0, frontRelief = 0]] of sections.entries()) {
-      for (let side = 0; side < sides; side++) {
-        const angle = side / sides * 2 * Math.PI;
+    const stride = sides + 1;
+    const minY = sections[0][0];
+    const height = sections[sections.length - 1][0] - minY;
+    for (const [y, width, depth, center = 0, frontRelief = 0] of sections) {
+      for (let side = 0; side <= sides; side++) {
+        const angle = Math.PI + side / sides * 2 * Math.PI;
         const x = Math.sin(angle);
         const z = Math.cos(angle);
         positions.push(width * Math.sign(x) * Math.abs(x) ** shape, y,
           center + depth * Math.sign(z) * Math.abs(z) ** shape + frontRelief * Math.max(0, z) ** 28);
-        uvs.push(side / sides, level / (sections.length - 1));
+        uvs.push(side / sides, (y - minY) / height);
       }
     }
     for (let level = 0; level < sections.length - 1; level++) {
       for (let side = 0; side < sides; side++) {
-        const here = level * sides + side;
-        const next = level * sides + (side + 1) % sides;
-        indices.push(here, here + sides, next, next, here + sides, next + sides);
+        const here = level * stride + side;
+        const next = here + 1;
+        indices.push(here, here + stride, next, next, here + stride, next + stride);
       }
     }
-    const last = (sections.length - 1) * sides;
+    const last = (sections.length - 1) * stride;
     for (let side = 1; side < sides - 1; side++) {
       indices.push(0, side, side + 1, last, last + side + 1, last + side);
     }
@@ -64,8 +67,19 @@ export function createCustomerAssets(scene: Scene) {
     vertices.positions = positions;
     vertices.indices = indices;
     vertices.uvs = uvs;
-    vertices.normals = [];
-    VertexData.ComputeNormals(positions, indices, vertices.normals);
+    const normals: number[] = [];
+    VertexData.ComputeNormals(positions, indices, normals);
+    // Duplicate the rear UV edge for wrapping and use one normal on both sides.
+    for (let level = 0; level < sections.length; level++) {
+      const first = level * stride * 3;
+      const end = first + sides * 3;
+      for (let axis = 0; axis < 3; axis++) {
+        const mean = (normals[first + axis] + normals[end + axis]) / 2;
+        normals[first + axis] = mean;
+        normals[end + axis] = mean;
+      }
+    }
+    vertices.normals = normals;
     const mesh = new Mesh(name, scene);
     vertices.applyToMesh(mesh);
     return mesh;
