@@ -1,20 +1,18 @@
-import { ImportMeshAsync } from "@babylonjs/core/Loading/sceneLoader";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Scene } from "@babylonjs/core/scene";
-import "@babylonjs/loaders/glTF/2.0/glTFLoader";
-import "@babylonjs/loaders/glTF/glTFFileLoader";
-import customerUrl from "../assets/characters/cliente-piloto.glb?url";
+import { loadCustomerModel } from "./customer-model";
 
 export async function playCustomerPilot(scene: Scene) {
   const seat = new TransformNode("Taburete del cliente de prueba", scene);
   seat.position.set(-3.32, 0, 1.31);
 
-  const model = await ImportMeshAsync(customerUrl, scene);
-  for (const mesh of model.meshes) {
-    if (!mesh.parent) mesh.parent = seat;
+  const model = await loadCustomerModel(scene);
+  model.addAllToScene();
+  for (const node of model.rootNodes) {
+    if (!node.parent) node.parent = seat;
   }
 
   const [sequence] = model.animationGroups;
-  sequence.stop();
-  return () => sequence.start(false);
+  const fps = sequence.targetedAnimations[0].animation.framePerSecond;
+  return () => sequence.start(false, 1, sequence.from, sequence.from + 8.95 * fps);
 }

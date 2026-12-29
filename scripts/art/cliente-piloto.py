@@ -5,7 +5,7 @@ import bpy
 from mathutils import Vector
 
 FPS = 24
-LAST_FRAME = 216
+LAST_FRAME = 288
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
 scene = bpy.context.scene
@@ -109,6 +109,9 @@ def pose(seconds):
     forward = -1.13 + min(seconds / walk, 1) * 1.13
     seat = smooth((seconds - 2.75) / 1.05) * (1 - smooth((seconds - 6.85) / 1.18))
     sip = smooth((seconds - 4.65) / .64) * (1 - smooth((seconds - 5.55) / .72))
+    standing = seconds >= 9
+    if standing:
+        sip = smooth((seconds - 9.35) / .64) * (1 - smooth((seconds - 10.45) / .72))
     stride = math.sin(seconds * math.tau / .99) * (1 - smooth((seconds - 2.02) / .43))
     hip_y = .88 - .157 * seat + .023 * abs(stride)
     lean = .085 * seat * (1 - sip)
@@ -137,6 +140,8 @@ def pose(seconds):
         palm = point(side * .191, hip_y - .027, -.09 * leg).lerp(
             point(side * .155, hip_y + .286, .225), seat)
         if side > 0:
+            if standing:
+                palm = point(.155, hip_y + .185, .19)
             elbow = elbow.lerp(point(.197, hip_y + .366, .205), sip)
             palm = palm.lerp(point(.038, hip_y + .571, .107), sip)
             place(cup, palm + point(0, .041, .018))

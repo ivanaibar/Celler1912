@@ -22,7 +22,7 @@ export interface CrowdCustomer extends CrowdPoint {
   id: number;
   /** Radians clockwise from the positive Z axis. */
   yaw: number;
-  phase: "walking" | "seated" | "standing";
+  phase: "walking" | "sitting" | "seated" | "standing" | "rising";
 }
 
 interface Segment {
@@ -168,7 +168,13 @@ export function createCrowd(layout: CrowdLayout, random: () => number = Math.ran
             id, ...walkRoute(departure, (now - leavesAt) * metersPerMillisecond, place.yaw, true), phase: "walking",
           };
         }
-        return { id, ...arrival.destination, yaw: place.yaw, phase: place.kind === "seat" ? "seated" : "standing" };
+        let phase: CrowdCustomer["phase"] = "standing";
+        if (place.kind === "seat") {
+          phase = "seated";
+          if (now < arrivesAt + 1_050) phase = "sitting";
+          if (now >= leavesAt - 1_180) phase = "rising";
+        }
+        return { id, ...arrival.destination, yaw: place.yaw, phase };
       });
     },
   };

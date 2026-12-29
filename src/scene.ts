@@ -12,7 +12,7 @@ import { buildInterior } from "./celler/interior";
 import { buildStreet } from "./celler/street";
 import { createWalkCamera } from "./walk-camera";
 
-export function createScene(engine: Engine, populate = true) {
+export async function createScene(engine: Engine, populate = true) {
   const scene = new Scene(engine);
   const sky = Color3.FromHexString("#BCCBCF");
   scene.clearColor = new Color4(sky.r, sky.g, sky.b, 1);
@@ -39,7 +39,12 @@ export function createScene(engine: Engine, populate = true) {
   if (!populate) return { scene, camera, updateCustomers: () => {} };
 
   const crowd = createCrowd(createCrowdLayout(scene.meshes, seats));
-  const crowdVisual = createCrowdVisual(scene);
+  const crowdVisual = await import("./celler/animated-crowd")
+    .then(({ createAnimatedCrowd }) => createAnimatedCrowd(scene))
+    .catch((error: unknown) => {
+      console.warn("No se pudo cargar el cliente de Blender. Se mostrarán los clientes de reserva.", error);
+      return createCrowdVisual(scene);
+    });
 
   function updateCustomers(elapsedMilliseconds: number) {
     const step = Math.min(elapsedMilliseconds, 100);

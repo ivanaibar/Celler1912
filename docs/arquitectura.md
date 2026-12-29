@@ -11,7 +11,7 @@
 
 - `src/visit/crowd.ts` reserva plazas y calcula el trayecto y la estancia de cada cliente a partir del tiempo transcurrido. Recibe rutas y una fuente de azar para poder probar el ciclo sin Babylon.js.
 - `src/celler/crowd-layout.ts` obtiene rutas reutilizables a partir de los taburetes de la escena y de los obstáculos del recorrido. La entrada y la salida usan lados distintos del umbral.
-- `src/celler/crowd-visual.ts` representa las poses con Babylon.js. Los clientes carecen de cuerpos de colisión, por lo que las plazas tienen un único ocupante y el jugador puede atravesar el tránsito.
+- `src/celler/animated-crowd.ts` carga una sola copia del modelo de Blender y comparte su geometría y materiales entre los clientes. Las rutas sitúan el modelo y las fases de la visita eligen el tramo de animación. `src/celler/crowd-visual.ts` proporciona la representación de reserva si falla la carga del modelo. El jugador puede atravesar el tránsito porque los clientes carecen de cuerpos de colisión.
 
 ## Reparación de CI
 

@@ -135,7 +135,7 @@ export function createCrowdVisual(scene: Scene) {
 
       const walking = pose.phase === "walking";
       const stopped = walking ? 0 : 1;
-      const seated = pose.phase === "seated" ? 1 : 0;
+      const seated = pose.phase === "seated" || pose.phase === "sitting" ? 1 : 0;
       const { root, torso, head, limbs, cup } = person;
 
       person.seatBlend += (seated - person.seatBlend) * Math.min(1, elapsed * 18);

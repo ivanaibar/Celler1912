@@ -23,7 +23,7 @@ async function start() {
     engine = new Engine(canvas, true, undefined, true);
     const renderEngine = engine;
     const pilot = new URLSearchParams(location.search).has("piloto-cliente");
-    const { scene, camera, updateCustomers } = createScene(renderEngine, !pilot);
+    const { scene, camera, updateCustomers } = await createScene(renderEngine, !pilot);
     let playPilot: (() => void) | undefined;
     if (pilot) {
       camera.position.set(-1.16, 1.5, 0.82);

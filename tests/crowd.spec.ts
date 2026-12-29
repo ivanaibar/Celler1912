@@ -28,9 +28,20 @@ test("los clientes salen por el recorrido de salida y dejan libres las plazas", 
     expect.objectContaining({ id: 0, x: 0.4, phase: "walking" }),
   );
   expect(crowd.update(3_000)).toContainEqual(
-    expect.objectContaining({ id: 2, x: 0.5, phase: "seated" }),
+    expect.objectContaining({ id: 2, x: 0.5, phase: "sitting" }),
   );
   expect(crowd.update(0).some(({ id }) => id === 0 || id === 1)).toBe(false);
+});
+
+test("el cliente se sienta y se levanta en el mismo taburete antes de caminar hacia la salida", () => {
+  const crowd = createCrowd(layout, () => 0);
+  const customer = (elapsed: number) => crowd.update(elapsed).find(({ id }) => id === 0);
+  const seat = { x: 0.5, z: 0, yaw: 0 };
+
+  expect(customer(1_900)).toMatchObject({ ...seat, phase: "sitting" });
+  expect(customer(1_050)).toMatchObject({ ...seat, phase: "seated" });
+  expect(customer(23_000)).toMatchObject({ ...seat, phase: "rising" });
+  expect(customer(1_000)).toMatchObject({ phase: "walking" });
 });
 
 test("la duración varía al inyectar azar y el movimiento admite distintos intervalos de actualización", () => {
