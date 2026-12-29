@@ -16,6 +16,12 @@ test("los clientes tienen un cuerpo visible sin colisiones y salen con todos sus
     expect(root.getChildMeshes().some((mesh) => mesh.isVisible)).toBe(true);
     expect(root.getChildMeshes().every((mesh) => !mesh.checkCollisions)).toBe(true);
 
+    // Check the assembled silhouette so baked facial detail stays at the scale of the model.
+    const bounds = root.getHierarchyBoundingVectors(true, (mesh) => mesh.isEnabled());
+    expect(bounds.max.y - bounds.min.y).toBeGreaterThan(1.55);
+    expect(bounds.max.y - bounds.min.y).toBeLessThan(1.95);
+    expect(bounds.max.z - bounds.min.z).toBeLessThan(0.65);
+
     crowd.update([{ ...visitor, phase: "seated" }], 100);
     expect(root.position.y).toBeCloseTo(0.71);
     expect(scene.getMeshByName("vaso-cliente-1")?.isEnabled()).toBe(true);

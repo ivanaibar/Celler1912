@@ -1,13 +1,12 @@
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
-import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder.js";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder.js";
-import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder.js";
 import "@babylonjs/core/Meshes/instancedMesh.js";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { CrowdCustomer } from "../visit/crowd";
+import { createCustomerAssets } from "./customer-assets";
 
 type Triple = [number, number, number];
 
@@ -31,28 +30,13 @@ export function createCrowdVisual(scene: Scene) {
     return mesh;
   }
 
-  // Repeated body parts share geometry and material through Babylon instances.
-  const sphere = (name: string, surface: StandardMaterial) =>
-    prototype(CreateSphere(name, { diameter: 1, segments: 8 }, scene), surface);
+  const { tops, skins, hair, eyeWhite, trousers, shoe, sole } = createCustomerAssets(scene);
   const cylinder = (name: string, surface: StandardMaterial) =>
     prototype(CreateCylinder(name, { diameter: 1, height: 1, tessellation: 8 }, scene), surface);
-
-  const jackets = ["#605045", "#526E72", "#8F5145", "#737442", "#4C506D"].map((color) => {
-    const cloth = material("ropa de cliente", color);
-    return { body: sphere("patrón de torso", cloth), sleeve: cylinder("patrón de manga", cloth) };
-  });
-  const skins = ["#D8A583", "#AB7654", "#7F5341"].map((color) => sphere("patrón de piel", material("piel", color)));
-  const hair = ["#3E322C", "#78523B", "#ACA098"].map((color) => sphere("patrón de pelo", material("pelo", color)));
-  const trousers = ["#363A42", "#4D5049", "#5A4B44"].map((color) =>
-    cylinder("patrón de pantalón", material("pantalón", color)));
-  const leather = material("cuero oscuro", "#302B2A");
-  const shoe = sphere("patrón de zapato", leather);
-  const eye = sphere("patrón de ojo", material("ojos", "#302827"));
   const glass = cylinder("patrón de vaso", material("vidrio claro", "#D5C6AB"));
   const drink = cylinder("patrón de bebida", material("vermú", "#802F25"));
-  const sole = prototype(CreateBox("patrón de suela", { size: 1 }, scene), leather);
 
-  function part(source: Mesh, parent: TransformNode, position: Triple, size: Triple, name = source.name) {
+  function part(source: Mesh, parent: TransformNode, position: Triple = [0, 0, 0], size: Triple = [1, 1, 1], name = source.name) {
     const mesh = source.createInstance(name);
     mesh.parent = parent;
     mesh.position.set(...position);
@@ -72,38 +56,39 @@ export function createCrowdVisual(scene: Scene) {
   function buildCustomer(id: number) {
     const root = new TransformNode(`cliente-${id}`, scene);
     root.metadata = { phase: "walking" };
-    const jacket = jackets[id % jackets.length];
+    const top = tops[id % tops.length];
     const skin = skins[(id * 2 + Math.floor(id / 3)) % skins.length];
     const haircut = hair[(id + Math.floor(id / 5)) % hair.length];
     const pants = trousers[(id + Math.floor(id / 4)) % trousers.length];
     const torso = joint("torso", root, [0, 0, 0]);
-    const head = joint("cabeza", torso, [0, 0.65, 0.012]);
+    const head = joint("cabeza", torso, [0, 0.626, 0.012]);
     const heightScale = 0.94 + (id % 5) * 0.035;
-    torso.scaling.setAll(heightScale);
+    torso.scaling.set(top.width, heightScale, 1);
 
-    part(jacket.body, torso, [0, 0.234, 0], [0.35, 0.53, 0.24]);
-    part(jacket.sleeve, torso, [0, 0.027, 0], [0.28, 0.19, 0.21]);
-    part(skin, torso, [0, 0.488, 0], [0.088, 0.13, 0.089]);
-    part(skin, head, [0, 0, 0], [0.179, 0.228, 0.178]);
-    part(haircut, head, [0, 0.055, -0.023], [0.186, id % 2 ? 0.151 : 0.127, 0.17]);
-    part(skin, head, [0, -0.013, 0.087], [0.037, 0.045, 0.045]);
+    part(top.body, torso);
+    part(top.trim, torso);
+    part(skin.neck, torso);
+    part(skin.face, head);
+    part(skin.lips, head);
+    part(haircut.cap, head);
+    part(eyeWhite, head);
+    part(haircut.brows, head);
 
     const limbs = [-1, 1].map((side) => {
-      part(eye, head, [side * 0.034, 0.014, 0.083], [0.014, 0.011, 0.01]);
       const hip = joint("cadera", root, [side * 0.077, 0, 0]);
       const knee = joint("rodilla", hip, [0, -0.4, 0.005]);
       const foot = joint("tobillo", knee, [0, -0.374, 0]);
-      part(pants, hip, [0, -0.194, 0], [0.136, 0.416, 0.141]);
-      part(pants, knee, [0, -0.175, 0], [0.112, 0.363, 0.12]);
-      part(shoe, foot, [0, -0.029, 0.042], [0.119, 0.111, 0.221]);
-      part(sole, foot, [0, -0.073, 0.046], [0.104, 0.018, 0.177]);
+      part(pants.thigh, hip);
+      part(pants.shin, knee);
+      part(shoe, foot);
+      part(sole, foot);
 
-      const shoulder = joint("hombro", torso, [side * 0.177, 0.396, 0.004]);
-      const elbow = joint("codo", shoulder, [side * 0.022, -0.225, 0]);
-      const hand = joint("mano", elbow, [0, -0.225, 0]);
-      part(jacket.sleeve, shoulder, [side * 0.014, -0.103, 0], [0.105, 0.242, 0.113]);
-      part(jacket.sleeve, elbow, [0, -0.095, 0], [0.082, 0.214, 0.09]);
-      part(skin, hand, [0, -0.009, 0], [0.069, 0.095, 0.064]);
+      const shoulder = joint("hombro", torso, [side * 0.168, 0.399, -0.003]);
+      const elbow = joint("codo", shoulder, [side * 0.011, -0.225, 0]);
+      const hand = joint("mano", elbow, [0, -0.217, 0]);
+      part(top.upperArm, shoulder);
+      part(top.lowerArm, elbow);
+      part(skin.hand, hand).rotation.y = side < 0 ? Math.PI : 0;
       shoulder.rotation.z = side * 0.14;
       return { hip, knee, foot, shoulder, elbow, hand };
     });
