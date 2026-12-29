@@ -16,23 +16,13 @@ const lookJoystick = document.querySelector<HTMLElement>("#look-joystick")!;
 const lookThumb = document.querySelector<HTMLElement>("#look-joystick-thumb")!;
 const captureButton = document.querySelector<HTMLButtonElement>("#capture-mouse")!;
 
-async function start() {
+function start() {
   let engine: Engine | undefined;
 
   try {
     engine = new Engine(canvas, true, undefined, true);
     const renderEngine = engine;
-    const pilot = new URLSearchParams(location.search).has("piloto-cliente");
-    const { scene, camera, updateCustomers } = createScene(renderEngine, !pilot);
-    let playPilot: (() => void) | undefined;
-    if (pilot) {
-      camera.position.set(-1.16, 1.5, 0.82);
-      camera.rotation.y = -Math.PI / 2;
-      camera.rotation.x = 0.20;
-      if (canvas.clientWidth < canvas.clientHeight) camera.fov = 1.32;
-      const { playCustomerPilot } = await import("./celler/customer-pilot");
-      playPilot = await playCustomerPilot(scene);
-    }
+    const { scene, camera, updateCustomers } = createScene(renderEngine);
     const visitor = createVisitor(bindWalkCamera(camera));
     const controls = createControls(canvas, visitor, joystick, thumb, lookJoystick, lookThumb, captureButton);
     const resize = new ResizeObserver(() => renderEngine.resize());
@@ -42,7 +32,6 @@ async function start() {
       scene.onAfterRenderObservable.addOnce(() => {
         status.hidden = true;
         game.classList.add("ready");
-        playPilot?.();
       });
 
       renderEngine.runRenderLoop(() => {
